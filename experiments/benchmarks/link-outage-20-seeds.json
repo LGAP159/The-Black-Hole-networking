@@ -1,0 +1,1032 @@
+{
+  "schema_version": "1.0",
+  "benchmark_config": {
+    "seed": 100,
+    "node_count": 12,
+    "agent_count": 3,
+    "steps": 30,
+    "packet_loss": 0.1,
+    "core_link_loss": 0.02,
+    "max_delay_steps": 1,
+    "max_buffered_observations": 10000,
+    "scenario": "link-outage",
+    "fault_start": 10,
+    "fault_duration": 6,
+    "freshness_window_steps": 3,
+    "prior_unavailable": 0.05,
+    "assumed_response_if_unavailable": 0.01,
+    "inference_threshold": 0.9,
+    "minimum_independent_agents": 2,
+    "strategy": "periodic_vs_adaptive",
+    "probe_budget_per_step": null,
+    "seed_count": 20,
+    "seeds": [
+      100,
+      101,
+      102,
+      103,
+      104,
+      105,
+      106,
+      107,
+      108,
+      109,
+      110,
+      111,
+      112,
+      113,
+      114,
+      115,
+      116,
+      117,
+      118,
+      119
+    ]
+  },
+  "comparison": "periodic_vs_adaptive_under_equal_probe_count_budget",
+  "aggregate_metrics": {
+    "periodic": {
+      "precision": {
+        "n": 20,
+        "mean": 0.0,
+        "std": 0.0,
+        "ci95_normal_approx": [
+          0.0,
+          0.0
+        ]
+      },
+      "recall": {
+        "n": 20,
+        "mean": 0.0,
+        "std": 0.0,
+        "ci95_normal_approx": [
+          0.0,
+          0.0
+        ]
+      },
+      "f1": {
+        "n": 20,
+        "mean": 0.0,
+        "std": 0.0,
+        "ci95_normal_approx": [
+          0.0,
+          0.0
+        ]
+      },
+      "false_alarm_rate": {
+        "n": 20,
+        "mean": 0.00015,
+        "std": 0.000671,
+        "ci95_normal_approx": [
+          0.0,
+          0.000444
+        ]
+      },
+      "unknown_rate": {
+        "n": 20,
+        "mean": 0.610005,
+        "std": 0.019149,
+        "ci95_normal_approx": [
+          0.601613,
+          0.618397
+        ]
+      },
+      "direct_coverage": {
+        "n": 20,
+        "mean": 0.45833,
+        "std": 0.144335,
+        "ci95_normal_approx": [
+          0.395073,
+          0.521587
+        ]
+      },
+      "normalized_uncertainty": {
+        "n": 20,
+        "mean": 0.498295,
+        "std": 0.138967,
+        "ci95_normal_approx": [
+          0.43739,
+          0.5592
+        ]
+      },
+      "probe_path_cost": {
+        "n": 20,
+        "mean": 1270.0,
+        "std": 0.0,
+        "ci95_normal_approx": [
+          1270.0,
+          1270.0
+        ]
+      },
+      "diagnosis_top1_accuracy": {
+        "n": 20,
+        "mean": 0.96666,
+        "std": 0.068412,
+        "ci95_normal_approx": [
+          0.936677,
+          0.996643
+        ]
+      },
+      "diagnosis_top3_accuracy": {
+        "n": 20,
+        "mean": 1.0,
+        "std": 0.0,
+        "ci95_normal_approx": [
+          1.0,
+          1.0
+        ]
+      },
+      "mean_posterior_on_injected_hypothesis": {
+        "n": 20,
+        "mean": 0.73631,
+        "std": 0.064336,
+        "ci95_normal_approx": [
+          0.708114,
+          0.764506
+        ]
+      }
+    },
+    "adaptive": {
+      "precision": {
+        "n": 20,
+        "mean": 0.075,
+        "std": 0.24468,
+        "ci95_normal_approx": [
+          0.0,
+          0.182236
+        ]
+      },
+      "recall": {
+        "n": 20,
+        "mean": 0.00625,
+        "std": 0.020386,
+        "ci95_normal_approx": [
+          0.0,
+          0.015185
+        ]
+      },
+      "f1": {
+        "n": 20,
+        "mean": 0.011535,
+        "std": 0.037632,
+        "ci95_normal_approx": [
+          0.0,
+          0.028028
+        ]
+      },
+      "false_alarm_rate": {
+        "n": 20,
+        "mean": 0.0006,
+        "std": 0.001231,
+        "ci95_normal_approx": [
+          6e-05,
+          0.00114
+        ]
+      },
+      "unknown_rate": {
+        "n": 20,
+        "mean": 0.733875,
+        "std": 0.014708,
+        "ci95_normal_approx": [
+          0.727429,
+          0.740321
+        ]
+      },
+      "direct_coverage": {
+        "n": 20,
+        "mean": 0.295815,
+        "std": 0.073914,
+        "ci95_normal_approx": [
+          0.263421,
+          0.328209
+        ]
+      },
+      "normalized_uncertainty": {
+        "n": 20,
+        "mean": 0.69597,
+        "std": 0.066862,
+        "ci95_normal_approx": [
+          0.666667,
+          0.725273
+        ]
+      },
+      "probe_path_cost": {
+        "n": 20,
+        "mean": 1147.05,
+        "std": 26.555751,
+        "ci95_normal_approx": [
+          1135.411429,
+          1158.688571
+        ]
+      },
+      "diagnosis_top1_accuracy": {
+        "n": 20,
+        "mean": 1.0,
+        "std": 0.0,
+        "ci95_normal_approx": [
+          1.0,
+          1.0
+        ]
+      },
+      "diagnosis_top3_accuracy": {
+        "n": 20,
+        "mean": 1.0,
+        "std": 0.0,
+        "ci95_normal_approx": [
+          1.0,
+          1.0
+        ]
+      },
+      "mean_posterior_on_injected_hypothesis": {
+        "n": 20,
+        "mean": 0.928655,
+        "std": 0.059244,
+        "ci95_normal_approx": [
+          0.90269,
+          0.95462
+        ]
+      }
+    }
+  },
+  "paired_differences": {
+    "precision": {
+      "adaptive_minus_periodic": {
+        "n": 20,
+        "mean": 0.075,
+        "std": 0.24468,
+        "ci95_normal_approx": [
+          -0.032236,
+          0.182236
+        ]
+      },
+      "interpretation": "Diferença pareada por semente; positiva não significa melhoria para toda métrica."
+    },
+    "recall": {
+      "adaptive_minus_periodic": {
+        "n": 20,
+        "mean": 0.00625,
+        "std": 0.020386,
+        "ci95_normal_approx": [
+          -0.002685,
+          0.015185
+        ]
+      },
+      "interpretation": "Diferença pareada por semente; positiva não significa melhoria para toda métrica."
+    },
+    "f1": {
+      "adaptive_minus_periodic": {
+        "n": 20,
+        "mean": 0.011535,
+        "std": 0.037632,
+        "ci95_normal_approx": [
+          -0.004958,
+          0.028028
+        ]
+      },
+      "interpretation": "Diferença pareada por semente; positiva não significa melhoria para toda métrica."
+    },
+    "false_alarm_rate": {
+      "adaptive_minus_periodic": {
+        "n": 20,
+        "mean": 0.00045,
+        "std": 0.001468,
+        "ci95_normal_approx": [
+          -0.000193,
+          0.001093
+        ]
+      },
+      "interpretation": "Diferença pareada por semente; positiva não significa melhoria para toda métrica."
+    },
+    "unknown_rate": {
+      "adaptive_minus_periodic": {
+        "n": 20,
+        "mean": 0.12387,
+        "std": 0.025036,
+        "ci95_normal_approx": [
+          0.112898,
+          0.134842
+        ]
+      },
+      "interpretation": "Diferença pareada por semente; positiva não significa melhoria para toda métrica."
+    },
+    "direct_coverage": {
+      "adaptive_minus_periodic": {
+        "n": 20,
+        "mean": -0.162515,
+        "std": 0.144271,
+        "ci95_normal_approx": [
+          -0.225744,
+          -0.099286
+        ]
+      },
+      "interpretation": "Diferença pareada por semente; positiva não significa melhoria para toda métrica."
+    },
+    "normalized_uncertainty": {
+      "adaptive_minus_periodic": {
+        "n": 20,
+        "mean": 0.197675,
+        "std": 0.149848,
+        "ci95_normal_approx": [
+          0.132001,
+          0.263349
+        ]
+      },
+      "interpretation": "Diferença pareada por semente; positiva não significa melhoria para toda métrica."
+    },
+    "probe_path_cost": {
+      "adaptive_minus_periodic": {
+        "n": 20,
+        "mean": -122.95,
+        "std": 26.555751,
+        "ci95_normal_approx": [
+          -134.588571,
+          -111.311429
+        ]
+      },
+      "interpretation": "Diferença pareada por semente; positiva não significa melhoria para toda métrica."
+    },
+    "diagnosis_top1_accuracy": {
+      "adaptive_minus_periodic": {
+        "n": 20,
+        "mean": 0.03334,
+        "std": 0.068412,
+        "ci95_normal_approx": [
+          0.003357,
+          0.063323
+        ]
+      },
+      "interpretation": "Diferença pareada por semente; positiva não significa melhoria para toda métrica."
+    },
+    "diagnosis_top3_accuracy": {
+      "adaptive_minus_periodic": {
+        "n": 20,
+        "mean": 0.0,
+        "std": 0.0,
+        "ci95_normal_approx": [
+          0.0,
+          0.0
+        ]
+      },
+      "interpretation": "Diferença pareada por semente; positiva não significa melhoria para toda métrica."
+    },
+    "mean_posterior_on_injected_hypothesis": {
+      "adaptive_minus_periodic": {
+        "n": 20,
+        "mean": 0.192345,
+        "std": 0.070908,
+        "ci95_normal_approx": [
+          0.161268,
+          0.223422
+        ]
+      },
+      "interpretation": "Diferença pareada por semente; positiva não significa melhoria para toda métrica."
+    }
+  },
+  "runs": {
+    "periodic": [
+      {
+        "seed": 100,
+        "strategy": "periodic",
+        "probe_budget_per_step": 12,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "false_alarm_rate": 0.0,
+        "unknown_rate": 0.6306,
+        "direct_coverage": 0.4167,
+        "normalized_uncertainty": 0.5833,
+        "probe_path_cost": 1270.0,
+        "diagnosis_top1_accuracy": 1.0,
+        "diagnosis_top3_accuracy": 1.0,
+        "mean_posterior_on_injected_hypothesis": 0.7131
+      },
+      {
+        "seed": 101,
+        "strategy": "periodic",
+        "probe_budget_per_step": 12,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "false_alarm_rate": 0.0,
+        "unknown_rate": 0.6333,
+        "direct_coverage": 0.4167,
+        "normalized_uncertainty": 0.4169,
+        "probe_path_cost": 1270.0,
+        "diagnosis_top1_accuracy": 1.0,
+        "diagnosis_top3_accuracy": 1.0,
+        "mean_posterior_on_injected_hypothesis": 0.7936
+      },
+      {
+        "seed": 102,
+        "strategy": "periodic",
+        "probe_budget_per_step": 12,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "false_alarm_rate": 0.0,
+        "unknown_rate": 0.6111,
+        "direct_coverage": 0.5,
+        "normalized_uncertainty": 0.442,
+        "probe_path_cost": 1270.0,
+        "diagnosis_top1_accuracy": 0.8333,
+        "diagnosis_top3_accuracy": 1.0,
+        "mean_posterior_on_injected_hypothesis": 0.5972
+      },
+      {
+        "seed": 103,
+        "strategy": "periodic",
+        "probe_budget_per_step": 12,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "false_alarm_rate": 0.0,
+        "unknown_rate": 0.6194,
+        "direct_coverage": 0.5833,
+        "normalized_uncertainty": 0.3335,
+        "probe_path_cost": 1270.0,
+        "diagnosis_top1_accuracy": 0.8333,
+        "diagnosis_top3_accuracy": 1.0,
+        "mean_posterior_on_injected_hypothesis": 0.6782
+      },
+      {
+        "seed": 104,
+        "strategy": "periodic",
+        "probe_budget_per_step": 12,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "false_alarm_rate": 0.0,
+        "unknown_rate": 0.6028,
+        "direct_coverage": 0.6667,
+        "normalized_uncertainty": 0.3335,
+        "probe_path_cost": 1270.0,
+        "diagnosis_top1_accuracy": 1.0,
+        "diagnosis_top3_accuracy": 1.0,
+        "mean_posterior_on_injected_hypothesis": 0.7999
+      },
+      {
+        "seed": 105,
+        "strategy": "periodic",
+        "probe_budget_per_step": 12,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "false_alarm_rate": 0.0,
+        "unknown_rate": 0.5556,
+        "direct_coverage": 0.5833,
+        "normalized_uncertainty": 0.4421,
+        "probe_path_cost": 1270.0,
+        "diagnosis_top1_accuracy": 1.0,
+        "diagnosis_top3_accuracy": 1.0,
+        "mean_posterior_on_injected_hypothesis": 0.8061
+      },
+      {
+        "seed": 106,
+        "strategy": "periodic",
+        "probe_budget_per_step": 12,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "false_alarm_rate": 0.0,
+        "unknown_rate": 0.6056,
+        "direct_coverage": 0.25,
+        "normalized_uncertainty": 0.6088,
+        "probe_path_cost": 1270.0,
+        "diagnosis_top1_accuracy": 1.0,
+        "diagnosis_top3_accuracy": 1.0,
+        "mean_posterior_on_injected_hypothesis": 0.7668
+      },
+      {
+        "seed": 107,
+        "strategy": "periodic",
+        "probe_budget_per_step": 12,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "false_alarm_rate": 0.0,
+        "unknown_rate": 0.6278,
+        "direct_coverage": 0.5,
+        "normalized_uncertainty": 0.4421,
+        "probe_path_cost": 1270.0,
+        "diagnosis_top1_accuracy": 1.0,
+        "diagnosis_top3_accuracy": 1.0,
+        "mean_posterior_on_injected_hypothesis": 0.7595
+      },
+      {
+        "seed": 108,
+        "strategy": "periodic",
+        "probe_budget_per_step": 12,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "false_alarm_rate": 0.0,
+        "unknown_rate": 0.6111,
+        "direct_coverage": 0.5833,
+        "normalized_uncertainty": 0.4167,
+        "probe_path_cost": 1270.0,
+        "diagnosis_top1_accuracy": 1.0,
+        "diagnosis_top3_accuracy": 1.0,
+        "mean_posterior_on_injected_hypothesis": 0.7648
+      },
+      {
+        "seed": 109,
+        "strategy": "periodic",
+        "probe_budget_per_step": 12,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "false_alarm_rate": 0.0,
+        "unknown_rate": 0.6417,
+        "direct_coverage": 0.4167,
+        "normalized_uncertainty": 0.5835,
+        "probe_path_cost": 1270.0,
+        "diagnosis_top1_accuracy": 1.0,
+        "diagnosis_top3_accuracy": 1.0,
+        "mean_posterior_on_injected_hypothesis": 0.7518
+      },
+      {
+        "seed": 110,
+        "strategy": "periodic",
+        "probe_budget_per_step": 12,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "false_alarm_rate": 0.0,
+        "unknown_rate": 0.6056,
+        "direct_coverage": 0.6667,
+        "normalized_uncertainty": 0.3333,
+        "probe_path_cost": 1270.0,
+        "diagnosis_top1_accuracy": 1.0,
+        "diagnosis_top3_accuracy": 1.0,
+        "mean_posterior_on_injected_hypothesis": 0.7572
+      },
+      {
+        "seed": 111,
+        "strategy": "periodic",
+        "probe_budget_per_step": 12,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "false_alarm_rate": 0.0,
+        "unknown_rate": 0.6,
+        "direct_coverage": 0.25,
+        "normalized_uncertainty": 0.75,
+        "probe_path_cost": 1270.0,
+        "diagnosis_top1_accuracy": 0.8333,
+        "diagnosis_top3_accuracy": 1.0,
+        "mean_posterior_on_injected_hypothesis": 0.676
+      },
+      {
+        "seed": 112,
+        "strategy": "periodic",
+        "probe_budget_per_step": 12,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "false_alarm_rate": 0.0,
+        "unknown_rate": 0.6139,
+        "direct_coverage": 0.5833,
+        "normalized_uncertainty": 0.4167,
+        "probe_path_cost": 1270.0,
+        "diagnosis_top1_accuracy": 1.0,
+        "diagnosis_top3_accuracy": 1.0,
+        "mean_posterior_on_injected_hypothesis": 0.7925
+      },
+      {
+        "seed": 113,
+        "strategy": "periodic",
+        "probe_budget_per_step": 12,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "false_alarm_rate": 0.0,
+        "unknown_rate": 0.6278,
+        "direct_coverage": 0.1667,
+        "normalized_uncertainty": 0.7753,
+        "probe_path_cost": 1270.0,
+        "diagnosis_top1_accuracy": 1.0,
+        "diagnosis_top3_accuracy": 1.0,
+        "mean_posterior_on_injected_hypothesis": 0.8038
+      },
+      {
+        "seed": 114,
+        "strategy": "periodic",
+        "probe_budget_per_step": 12,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "false_alarm_rate": 0.0,
+        "unknown_rate": 0.6083,
+        "direct_coverage": 0.3333,
+        "normalized_uncertainty": 0.6667,
+        "probe_path_cost": 1270.0,
+        "diagnosis_top1_accuracy": 1.0,
+        "diagnosis_top3_accuracy": 1.0,
+        "mean_posterior_on_injected_hypothesis": 0.7254
+      },
+      {
+        "seed": 115,
+        "strategy": "periodic",
+        "probe_budget_per_step": 12,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "false_alarm_rate": 0.003,
+        "unknown_rate": 0.6111,
+        "direct_coverage": 0.3333,
+        "normalized_uncertainty": 0.5002,
+        "probe_path_cost": 1270.0,
+        "diagnosis_top1_accuracy": 1.0,
+        "diagnosis_top3_accuracy": 1.0,
+        "mean_posterior_on_injected_hypothesis": 0.7732
+      },
+      {
+        "seed": 116,
+        "strategy": "periodic",
+        "probe_budget_per_step": 12,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "false_alarm_rate": 0.0,
+        "unknown_rate": 0.5833,
+        "direct_coverage": 0.5833,
+        "normalized_uncertainty": 0.4167,
+        "probe_path_cost": 1270.0,
+        "diagnosis_top1_accuracy": 1.0,
+        "diagnosis_top3_accuracy": 1.0,
+        "mean_posterior_on_injected_hypothesis": 0.7578
+      },
+      {
+        "seed": 117,
+        "strategy": "periodic",
+        "probe_budget_per_step": 12,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "false_alarm_rate": 0.0,
+        "unknown_rate": 0.6167,
+        "direct_coverage": 0.3333,
+        "normalized_uncertainty": 0.6668,
+        "probe_path_cost": 1270.0,
+        "diagnosis_top1_accuracy": 1.0,
+        "diagnosis_top3_accuracy": 1.0,
+        "mean_posterior_on_injected_hypothesis": 0.6683
+      },
+      {
+        "seed": 118,
+        "strategy": "periodic",
+        "probe_budget_per_step": 12,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "false_alarm_rate": 0.0,
+        "unknown_rate": 0.6,
+        "direct_coverage": 0.5,
+        "normalized_uncertainty": 0.5,
+        "probe_path_cost": 1270.0,
+        "diagnosis_top1_accuracy": 0.8333,
+        "diagnosis_top3_accuracy": 1.0,
+        "mean_posterior_on_injected_hypothesis": 0.5879
+      },
+      {
+        "seed": 119,
+        "strategy": "periodic",
+        "probe_budget_per_step": 12,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "false_alarm_rate": 0.0,
+        "unknown_rate": 0.5944,
+        "direct_coverage": 0.5,
+        "normalized_uncertainty": 0.3378,
+        "probe_path_cost": 1270.0,
+        "diagnosis_top1_accuracy": 1.0,
+        "diagnosis_top3_accuracy": 1.0,
+        "mean_posterior_on_injected_hypothesis": 0.7531
+      }
+    ],
+    "adaptive": [
+      {
+        "seed": 100,
+        "strategy": "adaptive",
+        "probe_budget_per_step": 12,
+        "precision": 1.0,
+        "recall": 0.0833,
+        "f1": 0.1538,
+        "false_alarm_rate": 0.0,
+        "unknown_rate": 0.7111,
+        "direct_coverage": 0.25,
+        "normalized_uncertainty": 0.7512,
+        "probe_path_cost": 1161.0,
+        "diagnosis_top1_accuracy": 1.0,
+        "diagnosis_top3_accuracy": 1.0,
+        "mean_posterior_on_injected_hypothesis": 0.9735
+      },
+      {
+        "seed": 101,
+        "strategy": "adaptive",
+        "probe_budget_per_step": 12,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "false_alarm_rate": 0.0,
+        "unknown_rate": 0.7361,
+        "direct_coverage": 0.25,
+        "normalized_uncertainty": 0.7543,
+        "probe_path_cost": 1147.0,
+        "diagnosis_top1_accuracy": 1.0,
+        "diagnosis_top3_accuracy": 1.0,
+        "mean_posterior_on_injected_hypothesis": 0.9734
+      },
+      {
+        "seed": 102,
+        "strategy": "adaptive",
+        "probe_budget_per_step": 12,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "false_alarm_rate": 0.0,
+        "unknown_rate": 0.7472,
+        "direct_coverage": 0.0833,
+        "normalized_uncertainty": 0.9088,
+        "probe_path_cost": 1160.0,
+        "diagnosis_top1_accuracy": 1.0,
+        "diagnosis_top3_accuracy": 1.0,
+        "mean_posterior_on_injected_hypothesis": 0.7987
+      },
+      {
+        "seed": 103,
+        "strategy": "adaptive",
+        "probe_budget_per_step": 12,
+        "precision": 0.5,
+        "recall": 0.0417,
+        "f1": 0.0769,
+        "false_alarm_rate": 0.003,
+        "unknown_rate": 0.7278,
+        "direct_coverage": 0.3333,
+        "normalized_uncertainty": 0.6673,
+        "probe_path_cost": 1126.0,
+        "diagnosis_top1_accuracy": 1.0,
+        "diagnosis_top3_accuracy": 1.0,
+        "mean_posterior_on_injected_hypothesis": 0.9038
+      },
+      {
+        "seed": 104,
+        "strategy": "adaptive",
+        "probe_budget_per_step": 12,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "false_alarm_rate": 0.0,
+        "unknown_rate": 0.7222,
+        "direct_coverage": 0.3333,
+        "normalized_uncertainty": 0.6667,
+        "probe_path_cost": 1144.0,
+        "diagnosis_top1_accuracy": 1.0,
+        "diagnosis_top3_accuracy": 1.0,
+        "mean_posterior_on_injected_hypothesis": 0.7991
+      },
+      {
+        "seed": 105,
+        "strategy": "adaptive",
+        "probe_budget_per_step": 12,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "false_alarm_rate": 0.0,
+        "unknown_rate": 0.725,
+        "direct_coverage": 0.3333,
+        "normalized_uncertainty": 0.6667,
+        "probe_path_cost": 1189.0,
+        "diagnosis_top1_accuracy": 1.0,
+        "diagnosis_top3_accuracy": 1.0,
+        "mean_posterior_on_injected_hypothesis": 0.9764
+      },
+      {
+        "seed": 106,
+        "strategy": "adaptive",
+        "probe_budget_per_step": 12,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "false_alarm_rate": 0.0,
+        "unknown_rate": 0.7278,
+        "direct_coverage": 0.3333,
+        "normalized_uncertainty": 0.6608,
+        "probe_path_cost": 1171.0,
+        "diagnosis_top1_accuracy": 1.0,
+        "diagnosis_top3_accuracy": 1.0,
+        "mean_posterior_on_injected_hypothesis": 0.9756
+      },
+      {
+        "seed": 107,
+        "strategy": "adaptive",
+        "probe_budget_per_step": 12,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "false_alarm_rate": 0.0,
+        "unknown_rate": 0.7472,
+        "direct_coverage": 0.3333,
+        "normalized_uncertainty": 0.671,
+        "probe_path_cost": 1155.0,
+        "diagnosis_top1_accuracy": 1.0,
+        "diagnosis_top3_accuracy": 1.0,
+        "mean_posterior_on_injected_hypothesis": 0.8776
+      },
+      {
+        "seed": 108,
+        "strategy": "adaptive",
+        "probe_budget_per_step": 12,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "false_alarm_rate": 0.0,
+        "unknown_rate": 0.7333,
+        "direct_coverage": 0.3333,
+        "normalized_uncertainty": 0.6673,
+        "probe_path_cost": 1155.0,
+        "diagnosis_top1_accuracy": 1.0,
+        "diagnosis_top3_accuracy": 1.0,
+        "mean_posterior_on_injected_hypothesis": 0.9432
+      },
+      {
+        "seed": 109,
+        "strategy": "adaptive",
+        "probe_budget_per_step": 12,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "false_alarm_rate": 0.0,
+        "unknown_rate": 0.7111,
+        "direct_coverage": 0.3333,
+        "normalized_uncertainty": 0.6673,
+        "probe_path_cost": 1121.0,
+        "diagnosis_top1_accuracy": 1.0,
+        "diagnosis_top3_accuracy": 1.0,
+        "mean_posterior_on_injected_hypothesis": 0.9055
+      },
+      {
+        "seed": 110,
+        "strategy": "adaptive",
+        "probe_budget_per_step": 12,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "false_alarm_rate": 0.0,
+        "unknown_rate": 0.7333,
+        "direct_coverage": 0.4167,
+        "normalized_uncertainty": 0.5839,
+        "probe_path_cost": 1146.0,
+        "diagnosis_top1_accuracy": 1.0,
+        "diagnosis_top3_accuracy": 1.0,
+        "mean_posterior_on_injected_hypothesis": 0.9742
+      },
+      {
+        "seed": 111,
+        "strategy": "adaptive",
+        "probe_budget_per_step": 12,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "false_alarm_rate": 0.003,
+        "unknown_rate": 0.7694,
+        "direct_coverage": 0.1667,
+        "normalized_uncertainty": 0.7201,
+        "probe_path_cost": 1171.0,
+        "diagnosis_top1_accuracy": 1.0,
+        "diagnosis_top3_accuracy": 1.0,
+        "mean_posterior_on_injected_hypothesis": 0.9762
+      },
+      {
+        "seed": 112,
+        "strategy": "adaptive",
+        "probe_budget_per_step": 12,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "false_alarm_rate": 0.003,
+        "unknown_rate": 0.7444,
+        "direct_coverage": 0.3333,
+        "normalized_uncertainty": 0.6668,
+        "probe_path_cost": 1155.0,
+        "diagnosis_top1_accuracy": 1.0,
+        "diagnosis_top3_accuracy": 1.0,
+        "mean_posterior_on_injected_hypothesis": 0.9955
+      },
+      {
+        "seed": 113,
+        "strategy": "adaptive",
+        "probe_budget_per_step": 12,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "false_alarm_rate": 0.003,
+        "unknown_rate": 0.7194,
+        "direct_coverage": 0.3333,
+        "normalized_uncertainty": 0.6673,
+        "probe_path_cost": 1090.0,
+        "diagnosis_top1_accuracy": 1.0,
+        "diagnosis_top3_accuracy": 1.0,
+        "mean_posterior_on_injected_hypothesis": 0.9557
+      },
+      {
+        "seed": 114,
+        "strategy": "adaptive",
+        "probe_budget_per_step": 12,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "false_alarm_rate": 0.0,
+        "unknown_rate": 0.7472,
+        "direct_coverage": 0.3333,
+        "normalized_uncertainty": 0.6673,
+        "probe_path_cost": 1174.0,
+        "diagnosis_top1_accuracy": 1.0,
+        "diagnosis_top3_accuracy": 1.0,
+        "mean_posterior_on_injected_hypothesis": 0.8915
+      },
+      {
+        "seed": 115,
+        "strategy": "adaptive",
+        "probe_budget_per_step": 12,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "false_alarm_rate": 0.0,
+        "unknown_rate": 0.7444,
+        "direct_coverage": 0.25,
+        "normalized_uncertainty": 0.7759,
+        "probe_path_cost": 1125.0,
+        "diagnosis_top1_accuracy": 1.0,
+        "diagnosis_top3_accuracy": 1.0,
+        "mean_posterior_on_injected_hypothesis": 0.8694
+      },
+      {
+        "seed": 116,
+        "strategy": "adaptive",
+        "probe_budget_per_step": 12,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "false_alarm_rate": 0.0,
+        "unknown_rate": 0.7278,
+        "direct_coverage": 0.3333,
+        "normalized_uncertainty": 0.6709,
+        "probe_path_cost": 1181.0,
+        "diagnosis_top1_accuracy": 1.0,
+        "diagnosis_top3_accuracy": 1.0,
+        "mean_posterior_on_injected_hypothesis": 0.9754
+      },
+      {
+        "seed": 117,
+        "strategy": "adaptive",
+        "probe_budget_per_step": 12,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "false_alarm_rate": 0.0,
+        "unknown_rate": 0.7528,
+        "direct_coverage": 0.3333,
+        "normalized_uncertainty": 0.6673,
+        "probe_path_cost": 1099.0,
+        "diagnosis_top1_accuracy": 1.0,
+        "diagnosis_top3_accuracy": 1.0,
+        "mean_posterior_on_injected_hypothesis": 0.9441
+      },
+      {
+        "seed": 118,
+        "strategy": "adaptive",
+        "probe_budget_per_step": 12,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "false_alarm_rate": 0.0,
+        "unknown_rate": 0.725,
+        "direct_coverage": 0.25,
+        "normalized_uncertainty": 0.75,
+        "probe_path_cost": 1118.0,
+        "diagnosis_top1_accuracy": 1.0,
+        "diagnosis_top3_accuracy": 1.0,
+        "mean_posterior_on_injected_hypothesis": 0.8893
+      },
+      {
+        "seed": 119,
+        "strategy": "adaptive",
+        "probe_budget_per_step": 12,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "false_alarm_rate": 0.0,
+        "unknown_rate": 0.725,
+        "direct_coverage": 0.25,
+        "normalized_uncertainty": 0.6685,
+        "probe_path_cost": 1153.0,
+        "diagnosis_top1_accuracy": 1.0,
+        "diagnosis_top3_accuracy": 1.0,
+        "mean_posterior_on_injected_hypothesis": 0.975
+      }
+    ]
+  },
+  "statistical_note": "Intervalos de 95% usam aproximação normal da média; com poucas sementes, a cobertura pode ser imprecisa. Este benchmark sintético não prova desempenho em redes reais."
+}

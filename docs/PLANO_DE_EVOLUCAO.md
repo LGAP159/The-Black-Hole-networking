@@ -121,27 +121,28 @@ Adicionar banco, interface, aprendizado de máquina ou integração com redes re
 
 ## Implementação atual
 
-O pacote `black_hole_networking` implementa uma primeira fatia executável do plano:
+O pacote `black_hole_networking` agora contém:
 
-- cenários sintéticos com baseline, falha de nó, partição regional e indisponibilidade correlacionada;
-- agentes que sondam nós, acumulam observações em buffer quando perdem comunicação com o núcleo e entregam mensagens com atraso;
-- separação entre verdade simulada, observação recebida e estimativa;
-- baseline bayesiana conservadora para indisponibilidade, com timeout não tratado como confirmação isolada;
-- candidato a interrupção regional compartilhada para expor correlação sem declarar causa;
-- HOC como vetor de cobertura direta, frescor, confiança, incerteza e custo;
-- exportação JSON contendo semente, rastro, estado de referência, estimativas e métricas;
-- testes unitários para repetibilidade, inferência independente, interrupção regional e ausência de evidência.
+- grafo sintético explícito com nós, enlaces locais, gateways regionais e backbone;
+- agentes em regiões distintas, paths para alvos e núcleo, heartbeats e buffers;
+- injeção de indisponibilidade de nó, enlace, agente, partição regional e falhas correlacionadas;
+- estado de referência separado das observações recebidas e do estimador;
+- ranking bayesiano de falha única entre nó, região, enlace e agente/enlace de retorno;
+- políticas de sondagem periódica e adaptativa, com orçamento igual e utilidade baseada em ganho esperado de entropia por custo;
+- benchmark pareado por sementes, com intervalo de 95% aproximado e métricas de diagnóstico/observabilidade;
+- HOC multidimensional, rastro JSON e timeline que preserva sondagem, observação e recebimento para replay;
+- oito testes unitários para repetibilidade, inferência, partição, topologia, orçamento adaptativo, hipótese de falha de agente e benchmark.
 
-Esta implementação é um modelo de pesquisa sintético. Os parâmetros são conhecidos pelo simulador e ainda não foram calibrados com dados externos. Os agentes têm domínios de falha independentes por configuração; a topologia atual usa regiões, não enlaces e caminhos individuais. A avaliação mede alcançabilidade ao mecanismo de observação, não a causa física de uma falha.
+Limitações: o grafo ainda é gerado por uma topologia simples de estrelas regionais com backbone em cadeia; não há rotas redundantes, entrada/saída dinâmica de nós, topologia configurável, falhas múltiplas no diagnóstico ou agentes executados em processos separados. Os parâmetros probabilísticos são hipóteses do simulador e não foram calibrados com dados externos. O diagnóstico é uma linha de base de falha única, não prova causalidade.
 
 ## Direção de interface
 
-O conceito visual **Black Hole Observatory**, incluindo horizonte orientado por métricas reais, grafo 2D, fluxo de eventos, estados epistemológicos, gráficos científicos e replay temporal, está especificado em [`DIRETRIZES_VISUAIS.md`](DIRETRIZES_VISUAIS.md). A interface será construída sobre os rastros do simulador. O horizonte permanece multidimensional; não haverá um raio agregado até existir uma definição e validação que o justifique.
+O conceito visual **Black Hole Observatory** está especificado em [`DIRETRIZES_VISUAIS.md`](DIRETRIZES_VISUAIS.md). O JSON agora fornece nós, enlaces, caminhos, estados de enlaces, sondagens, heartbeats, observações recebidas, diagnósticos e métricas temporais. Esses campos sustentam grafo e replay 3D sem inventar conexões. A visualização deve continuar separando cobertura, frescor, confiança e incerteza.
 
-## Próximas etapas de pesquisa e produto
+## Próximas etapas
 
-1. Modelar enlaces e caminhos explícitos, inclusive rotas alternativas e domínios de falha compartilhados.
-2. Comparar monitoramento periódico com observação adaptativa sob o mesmo orçamento e sementes múltiplas.
-3. Calibrar o estimador, relatar intervalos de confiança e fazer testes de estresse em topologias maiores.
-4. Implementar a primeira visualização 2D e replay consumindo artefatos JSON reais.
-5. Avaliar persistência, execução multiagente real e integração com o SpaceOps somente após os resultados do simulador justificarem essas etapas.
+1. Permitir topologias configuráveis, rotas alternativas e mudanças de membros ao longo do tempo.
+2. Modelar e calibrar falhas compartilhadas e simultâneas; avaliar calibração posterior além do acerto top-1.
+3. Fazer varredura de sementes, perdas, latências, orçamentos e tamanhos de rede antes de publicar conclusões do benchmark.
+4. Implementar a animação 3D e o replay consumindo o `timeline` JSON, com uma visualização 2D acessível e movimento reduzido.
+5. Considerar banco de dados, agentes reais e integração com SpaceOps após a avaliação do simulador.

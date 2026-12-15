@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import sys
 
+from .benchmark import run_benchmark
 from .experiment import run_experiment, write_experiment
 from .models import SimulationConfig
 
@@ -23,12 +24,15 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--max-delay", type=int, default=1, help="atraso máximo em passos")
     parser.add_argument(
         "--scenario",
-        choices=("baseline", "node-outage", "region-partition", "correlated-outage"),
+        choices=("baseline", "node-outage", "region-partition", "correlated-outage", "link-outage", "agent-outage"),
         default="baseline",
         help="cenário sintético controlado",
     )
     parser.add_argument("--fault-start", type=int, default=10, help="passo inicial da falha")
     parser.add_argument("--fault-duration", type=int, default=6, help="duração da falha em passos")
+    parser.add_argument("--strategy", choices=("periodic", "adaptive"), default="periodic", help="política de sondagem")
+    parser.add_argument("--probe-budget", type=int, help="sondagens permitidas por passo; padrão: uma por nó")
+    parser.add_argument("--benchmark-seeds", type=int, default=0, help="se maior que zero, compara periodic/adaptive em N sementes")
     parser.add_argument("--output", type=Path, help="arquivo JSON para salvar o experimento completo")
     return parser
 
@@ -49,13 +53,24 @@ def main() -> int:
         scenario=args.scenario,
         fault_start=args.fault_start,
         fault_duration=args.fault_duration,
+        strategy=args.strategy,
+        probe_budget_per_step=args.probe_budget,
     )
     try:
-        result = run_experiment(config)
+        result = (
+            run_benchmark(config, args.benchmark_seeds)
+            if args.benchmark_seeds > 0
+            else run_experiment(config)
+        )
         if args.output:
             args.output.parent.mkdir(parents=True, exist_ok=True)
             write_experiment(result, str(args.output))
-        print(json.dumps(result["summary"], ensure_ascii=False, indent=2))
+        summary = result["summary"] if "summary" in result else {
+            "aggregate_metrics": result["aggregate_metrics"],
+            "paired_differences": result["paired_differences"],
+            "statistical_note": result["statistical_note"],
+        }
+        print(json.dumps(summary, ensure_ascii=False, indent=2))
         if args.output:
             print(f"\nExperimento salvo em: {args.output}")
     except (OSError, ValueError) as error:

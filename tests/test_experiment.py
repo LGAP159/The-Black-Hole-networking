@@ -1,5 +1,6 @@
 import unittest
 
+from black_hole_networking.benchmark import run_benchmark
 from black_hole_networking.experiment import run_experiment
 from black_hole_networking.models import (
     HorizonZone,
@@ -49,7 +50,7 @@ class ExperimentTests(unittest.TestCase):
             fault_duration=2,
         )
         result = run_experiment(config)
-        target = estimates_for(result, 2)["node-000"]
+        target = estimates_for(result, 3)["node-000"]
 
         self.assertEqual(target["knowledge"], KnowledgeState.INFERRED.value)
         self.assertEqual(target["reachability"], Reachability.UNAVAILABLE.value)
@@ -72,7 +73,7 @@ class ExperimentTests(unittest.TestCase):
         regional = estimates_for(result, 2)
         region_zero_nodes = [
             node["node_id"]
-            for node in result["registry"]["nodes"]
+            for node in result["topology"]["nodes"]
             if node["region"] == "region-00"
         ]
 
@@ -103,6 +104,83 @@ class ExperimentTests(unittest.TestCase):
         self.assertTrue(all(item["knowledge"] == KnowledgeState.UNKNOWN.value for item in final.values()))
         self.assertTrue(all(item["horizon_zone"] == HorizonZone.OUTSIDE.value for item in final.values()))
         self.assertIn("não significa dispositivo inexistente", result["horizon_metrics"][-1]["zones"]["outside_semantics"])
+
+    def test_link_partition_is_ranked_as_a_link_hypothesis(self):
+        config = SimulationConfig(
+            seed=2,
+            node_count=9,
+            agent_count=3,
+            steps=7,
+            packet_loss=0.0,
+            core_link_loss=0.0,
+            max_delay_steps=0,
+            scenario="link-outage",
+            fault_start=2,
+            fault_duration=3,
+        )
+        result = run_experiment(config)
+        top = result["diagnoses"][2]["top_hypotheses"][0]
+
+        self.assertEqual(top["scope"], "link")
+        self.assertEqual(top["target"], "backbone:region-00:region-01")
+        self.assertAlmostEqual(top["posterior"], 1.0)
+
+    def test_adaptive_policy_obeys_the_probe_budget(self):
+        config = SimulationConfig(
+            seed=9,
+            node_count=6,
+            agent_count=3,
+            steps=5,
+            packet_loss=0.1,
+            core_link_loss=0.0,
+            max_delay_steps=0,
+            strategy="adaptive",
+            probe_budget_per_step=4,
+        )
+        result = run_experiment(config)
+
+        self.assertEqual(len(result["probe_schedule"]), config.steps * 4)
+        self.assertTrue(all(action["strategy"] == "adaptive" for action in result["probe_schedule"]))
+        self.assertEqual(result["summary"]["probe_budget_per_step"], 4)
+
+    def test_benchmark_pairs_strategies_by_seed_and_budget(self):
+        config = SimulationConfig(
+            seed=20,
+            node_count=6,
+            agent_count=3,
+            steps=5,
+            packet_loss=0.1,
+            core_link_loss=0.0,
+            max_delay_steps=0,
+            probe_budget_per_step=4,
+        )
+        result = run_benchmark(config, seed_count=2)
+
+        self.assertEqual(result["benchmark_config"]["seeds"], [20, 21])
+        self.assertEqual(len(result["runs"]["periodic"]), 2)
+        self.assertEqual(len(result["runs"]["adaptive"]), 2)
+        self.assertIn("f1", result["paired_differences"])
+
+    def test_agent_outage_preserves_ambiguity_with_uplink_failure(self):
+        config = SimulationConfig(
+            seed=4,
+            node_count=9,
+            agent_count=3,
+            steps=10,
+            packet_loss=0.0,
+            core_link_loss=0.0,
+            max_delay_steps=0,
+            scenario="agent-outage",
+            fault_start=2,
+            fault_duration=6,
+        )
+        result = run_experiment(config)
+
+        self.assertGreaterEqual(
+            result["summary"]["evaluation"]["diagnosis_top3_accuracy_during_injected_fault"],
+            result["summary"]["evaluation"]["diagnosis_top1_accuracy_during_injected_fault"],
+        )
+        self.assertIn("mean_posterior_on_injected_hypothesis", result["summary"]["evaluation"])
 
 
 if __name__ == "__main__":

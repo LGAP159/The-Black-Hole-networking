@@ -4,11 +4,11 @@
 
 O Horizonte de Observabilidade Computacional (HOC) descreve quanta evidência recente o sistema possui sobre os nós já registrados. Ele é operacional e temporal: depende dos mecanismos de observação, da janela analisada e dos recursos disponíveis. Não é uma fronteira física e não identifica, por si só, se um nó desconhecido existe.
 
-O primeiro simulador usa uma lista de nós conhecidos agrupados em regiões. Ele ainda não representa enlaces individuais, caminhos alternativos ou uma topologia completa de grafo.
+O simulador atual representa um grafo sintético com estrelas locais por região e um backbone em cadeia. Os agentes têm pontos de observação, o núcleo tem um nó de referência e as sondagens carregam o caminho planejado. O modelo ainda não oferece topologias arbitrárias nem caminhos alternativos redundantes.
 
 ## Vocabulário epistemológico
 
-Uma observação é um registro direto de uma tentativa feita por um agente:
+Uma observação é um registro direto de uma tentativa feita por um agente, com o caminho planejado e os tempos de observação e recebimento:
 
 \[
 o=(id_{nó}, id_{agente}, t_{observação}, t_{recebimento}, resposta)
@@ -32,11 +32,13 @@ Para a hipótese (D) de indisponibilidade, o protótipo parte de uma probabilida
 P(D\mid E)=\frac{P(E\mid D)P(D)}{P(E\mid D)P(D)+P(E\mid \neg D)P(\neg D)}
 \]
 
-O modelo usa a taxa de perda configurada como \(P(\text{sem resposta}\mid\text{disponível})\) e um parâmetro explícito para \(P(\text{resposta}\mid D)\). Uma indisponibilidade só é inferida se a probabilidade posterior superar o limiar e houver evidência de pelo menos dois agentes distintos.
+O modelo usa a taxa de perda configurada como \(P(\text{sem resposta}\mid\text{disponível})\) e um parâmetro explícito para \(P(\text{resposta}\mid D)\). Uma indisponibilidade só é inferida se a probabilidade posterior superar o limiar, houver evidência recente e pelo menos dois agentes distintos contribuírem com misses na janela.
 
 Essa linha de base assume domínios de falha independentes para agentes distintos. Falhas de infraestrutura compartilhadas violam essa hipótese; por isso, perdas sincronizadas numa região geram um **candidato a evento compartilhado** e seus timeouts não são usados para declarar cada nó indisponível. O rótulo do evento indica correlação, não causalidade.
 
-Os parâmetros ainda são conhecidos pelo simulador e não foram calibrados com dados externos. Os resultados devem ser interpretados como comportamento do modelo sintético.
+O motor de diagnóstico também calcula um ranking posterior entre hipótese sem falha, falha de nó, falha de região, falha de enlace e falha de agente/enlace de retorno. A hipótese considera uma falha dominante. Não representa uma rede bayesiana causal geral, não modela múltiplas falhas simultâneas e não transforma o maior posterior em causalidade comprovada.
+
+Os parâmetros são conhecidos pelo simulador e não foram calibrados com dados externos. Os resultados devem ser interpretados como comportamento do modelo sintético.
 
 ## Zonas do HOC
 
@@ -82,12 +84,14 @@ H_i=-p_i\log_2 p_i-(1-p_i)\log_2(1-p_i),\qquad U_t=\frac{1}{N}\sum_{i\in V}H_i
 
 \(U_t\) varia de zero a um bit por nó. O sistema apresenta \(U_t\) separado de cobertura, frescor e confiança; não existe ainda um índice agregado ponderado.
 
-### Custo
+### Custo e política de observação
 
-O relatório também registra sondagens geradas, mensagens recebidas, registros ainda no buffer e observações descartadas por limite de buffer. Esses valores permitem relacionar observabilidade e uso de recursos.
+O relatório também registra sondagens planejadas, custo do caminho, mensagens recebidas, registros ainda no buffer e observações descartadas por limite de buffer. A política adaptativa estima o ganho esperado de informação de uma sondagem binária e o divide pelo custo do caminho; a política periódica serve como linha de base. O benchmark compara as duas sob orçamento igual e sementes pareadas.
+
+O intervalo de 95% do benchmark é uma aproximação normal da média. Com poucas sementes, essa aproximação pode ser imprecisa; os resultados não devem ser apresentados como conclusivos.
 
 ## Avaliação
 
 O simulador mantém a verdade de referência fora da função de estimação. As métricas de precisão, recall, F1, falso alarme e abstenção comparam estimativas à alcançabilidade de referência do cenário. Um estado desconhecido conta como não detectado no recall e aparece também na taxa de abstenção.
 
-Os resultados não demonstram validade em redes reais. A próxima etapa científica é variar topologia e dependências de enlace, calibrar as probabilidades, comparar estratégias sob o mesmo orçamento e relatar intervalos de confiança entre sementes.
+Os resultados não demonstram validade em redes reais. A próxima etapa científica é incluir topologias com redundância e mudanças de membros, calibrar probabilidades, comparar estratégias em varreduras amplas de parâmetros e relatar resultados em múltiplas sementes.

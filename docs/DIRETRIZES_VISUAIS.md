@@ -17,17 +17,20 @@ Este documento registra a direção de interface solicitada para a etapa visual 
 - **Horizonte:** fronteira operacional calculada a partir das métricas atuais de observabilidade. A legenda mostra os valores usados e o horário da atualização.
 - **Núcleo:** estado do processamento, agentes conectados, eventos recebidos e limitações ativas.
 
-O desenho deve comunicar cobertura direta com uma dimensão visual própria; frescor, confiança e incerteza usam escalas separadas. O HOC do primeiro MVP é vetorial: ainda não há um raio ou índice único que justifique redimensionar uma esfera.
+O desenho deve comunicar cobertura direta com uma dimensão visual própria; frescor, confiança e incerteza usam escalas separadas. O HOC é vetorial. Na cena 3D, o raio do horizonte pode mapear somente `inside_fraction` para uma escala visual normalizada, com o percentual sempre visível. Frescor, confiança e incerteza usam anéis, legendas ou séries separadas; não alteram esse raio.
 
-## Primeira entrega visual: 2D sincronizada com o experimento
+## Primeira entrega visual: cena 3D sincronizada com o experimento
+
+A etapa visual posterior ao núcleo científico será uma cena 3D navegável ligada ao rastro do simulador, acompanhada de uma alternativa 2D e controles de movimento reduzido. O posicionamento espacial dos nós será um layout de visualização derivado do grafo; não representa coordenadas físicas nem distância real.
 
 ### Network Universe
 
-- Grafo 2D de nós e enlaces reais da topologia modelada.
+- Cena 3D de nós e enlaces reais da topologia modelada, com alternativa 2D.
 - Agentes e núcleo identificados separadamente dos dispositivos observados.
 - Fluxo animado somente quando há evento de comunicação no rastro.
 - Perda e atraso representados pela interrupção ou tempo do fluxo; nós não somem por falta de resposta.
 - Descoberta e investigação podem destacar um nó, região ou caminho.
+- Layout visual claramente separado da topologia real: só os enlaces do JSON aparecem como conexões.
 
 ### Horizonte e estado dos nós
 
@@ -62,17 +65,17 @@ Uma área **Simulation Lab** deve permitir configurar nós, agentes, taxa de per
 
 ## Ordem de implementação visual
 
-1. Visualização 2D do grafo e status observado/inferido/desconhecido.
-2. Replay temporal ligado ao rastro de eventos.
+1. Cena 3D do grafo com estados observado/inferido/desconhecido e alternativa 2D.
+2. Replay temporal ligado ao `timeline` do JSON.
 3. Horizonte dinâmico e séries temporais dos indicadores do HOC.
-4. Mapa de incerteza e painel de entropia.
-5. Simulation Lab e comparação de execuções.
-6. Grafo de hipóteses de falha e propagação, com correlação separada de causalidade.
-7. 3D/WebGL apenas se estudos de uso mostrarem que acrescenta compreensão em relação ao 2D.
+4. Fluxos de sondagem, atrasos e interrupções nos caminhos.
+5. Mapa de incerteza, entropia e inspeção de evidências.
+6. Simulation Lab e comparação de execuções.
+7. Grafo de hipóteses, mantendo correlação separada de causalidade.
 
 ## Contrato com o backend
 
-A interface deve consumir os campos produzidos pelo simulador: configuração e semente, nós/agentes, observações (`observed_step`, `received_step`, `responded`), estimativas, métricas do HOC e candidatos a evento correlacionado. Se a interface precisar de enlaces ou caminho de pacote, o modelo de rede deverá fornecê-los explicitamente; a UI não deve inventar arestas.
+A interface deve consumir os campos produzidos pelo simulador: configuração e semente, nós/agentes, enlaces, caminhos, sondagens planejadas, observações (`observed_step`, `received_step`, `responded`), heartbeats, estimativas, diagnósticos, métricas do HOC e candidatos a evento correlacionado. A timeline já separa seleção da sondagem, chegada da observação e estimativa do núcleo; a UI não deve inventar arestas ou eventos.
 
 ## Escolha de tecnologias
 

@@ -34,6 +34,15 @@ class ObserverAgent:
     agent_id: str
     region: str
     failure_domain: str
+    attached_node: str
+
+
+@dataclass(frozen=True)
+class Link:
+    link_id: str
+    source: str
+    target: str
+    cost: float = 1.0
 
 
 @dataclass(frozen=True)
@@ -44,6 +53,15 @@ class Observation:
     observed_step: int
     received_step: int
     responded: bool
+    path_links: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class HeartbeatObservation:
+    heartbeat_id: str
+    agent_id: str
+    observed_step: int
+    received: bool
 
 
 @dataclass(frozen=True)
@@ -87,6 +105,8 @@ class SimulationConfig:
     assumed_response_if_unavailable: float = 0.01
     inference_threshold: float = 0.90
     minimum_independent_agents: int = 2
+    strategy: str = "periodic"
+    probe_budget_per_step: int | None = None
 
     def validate(self) -> None:
         if self.node_count < 1:
@@ -119,13 +139,21 @@ class SimulationConfig:
             raise ValueError("assumed_response_if_unavailable deve estar entre 0 e 1, sem incluir os extremos")
         if self.minimum_independent_agents < 1:
             raise ValueError("minimum_independent_agents precisa ser pelo menos 1")
+        if self.probe_budget_per_step is not None and self.probe_budget_per_step < 1:
+            raise ValueError("probe_budget_per_step precisa ser pelo menos 1")
+        if self.strategy not in {"periodic", "adaptive"}:
+            raise ValueError("strategy deve ser periodic ou adaptive")
         if self.scenario not in {
             "baseline",
             "node-outage",
             "region-partition",
             "correlated-outage",
+            "link-outage",
+            "agent-outage",
         }:
             raise ValueError("scenario inválido")
+        if self.scenario in {"link-outage", "region-partition"} and self.node_count < 4:
+            raise ValueError("link-outage e region-partition precisam de pelo menos 4 nós")
 
     def to_dict(self) -> dict[str, object]:
         return asdict(self)

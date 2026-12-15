@@ -13,7 +13,7 @@ Requisitos: Python 3.11 ou superior. O simulador usa somente a biblioteca padrã
 Na raiz do repositório, execute um cenário com falha de um dispositivo:
 
 ```powershell
-python -m black_hole_networking --scenario node-outage --seed 7
+python -m black_hole_networking --scenario link-outage --seed 7
 ```
 
 Para salvar o rastro completo em JSON:
@@ -22,25 +22,40 @@ Para salvar o rastro completo em JSON:
 python -m black_hole_networking --scenario region-partition --seed 7 --output experiments/results/region-partition.json
 ```
 
-Outros cenários: `baseline`, `correlated-outage`. Os principais parâmetros podem ser alterados pela linha de comando; consulte:
+Os cenários disponíveis são `baseline`, `node-outage`, `link-outage`, `region-partition`, `correlated-outage` e `agent-outage`. Para executar a política adaptativa com um orçamento de seis sondagens por passo:
+
+```powershell
+python -m black_hole_networking --scenario node-outage --strategy adaptive --probe-budget 6 --seed 7
+```
+
+Para comparar sondagem periódica e adaptativa em 20 sementes pareadas e salvar as métricas:
+
+```powershell
+python -m black_hole_networking --scenario link-outage --benchmark-seeds 20 --seed 100 --output experiments/results/benchmark-link.json
+```
+
+O benchmark usa o mesmo número de sondagens por passo para as duas estratégias e compara sementes pareadas. Ele reporta intervalos normais aproximados de 95%, acerto top-1/top-3 do diagnóstico e posterior médio da hipótese injetada. Use várias dezenas de sementes para uma comparação mais informativa. Consulte as demais opções com:
 
 ```powershell
 python -m black_hole_networking --help
 ```
 
-O arquivo JSON contém a configuração, observações entregues, estado verdadeiro usado apenas para avaliação, estimativas, candidatos a eventos compartilhados e métricas do HOC. A mesma configuração e semente reproduzem o mesmo rastro sintético. Tempos de execução da máquina não fazem parte do modelo.
+Uma execução de referência com 20 sementes para falha no backbone está descrita em [`docs/RESULTADOS_BENCHMARK.md`](docs/RESULTADOS_BENCHMARK.md), com o JSON completo em [`experiments/benchmarks/link-outage-20-seeds.json`](experiments/benchmarks/link-outage-20-seeds.json). Nesse cenário, o diagnóstico top-1 ficou em 96,7% para sondagem periódica e 100% para adaptativa, enquanto a cobertura direta foi 45,8% e 29,6%, respectivamente. A adaptativa também teve menor custo de caminho. Isso mostra uma troca entre métricas; não demonstra que uma política é universalmente melhor.
+
+O JSON de uma execução contém a configuração, grafo, caminhos, sondagens planejadas, observações entregues, heartbeats, verdade simulada usada apenas para avaliação, estimativas, diagnóstico por hipótese e uma linha temporal pronta para replay. A mesma configuração e semente reproduzem o mesmo rastro sintético. Tempos de execução da máquina não fazem parte do modelo.
 
 ## O que o primeiro simulador representa
 
-- Nós organizados em regiões e agentes de observação distribuídos, com domínios de falha distintos.
+- Grafo explícito: estrelas locais por região e backbone de gateways, com caminho planejado por agente.
+- Agentes simulados em pontos distintos, domínios de falha, heartbeats e buffers quando perdem o enlace com o núcleo.
 - Perda de sondagem, atraso de entrega e falhas intermitentes no enlace entre agentes e núcleo.
-- Buffer local dos agentes quando não conseguem comunicar com o núcleo, com limite de capacidade.
-- Falhas de um nó, partição regional de observação e indisponibilidade correlacionada de uma região.
+- Falhas de nó, enlace, agente, partição regional e indisponibilidade correlacionada de uma região.
 - Separação entre disponibilidade real simulada, observações recebidas e estimativas do sistema.
 - Classificações epistemológicas explícitas: `observed`, `inferred` e `unknown`.
-- Um candidato a interrupção regional compartilhada. O evento indica correlação; não prova causa.
+- Diagnóstico bayesiano de falha única e candidato a evento compartilhado. O ranking indica hipóteses; não prova causa.
+- Políticas de sondagem periódica e adaptativa, com seleção por ganho esperado de entropia por custo.
 
-O simulador agrupa nós por região, mas ainda não modela enlaces individuais nem rotas no grafo. Não há descoberta de dispositivos em uma rede real, autenticação de agentes, banco de dados ou painel visual nesta etapa.
+O grafo é sintético e usa uma topologia regional simples; não oferece topologias arbitrárias, enlaces redundantes ou rotas alternativas configuráveis. Os agentes rodam dentro do mesmo processo. Não há descoberta de dispositivos em uma rede real, autenticação de agentes, banco de dados ou painel visual nesta etapa.
 
 ## Horizonte de Observabilidade Computacional (HOC)
 
@@ -54,7 +69,13 @@ O HOC é apresentado como um conjunto de indicadores, sem condensar cobertura, a
 - **Confiança média:** confiança epistemológica das classificações, separada de frescor.
 - **Incerteza normalizada:** entropia binária média da probabilidade estimada de indisponibilidade.
 
-O estimador bayesiano é uma linha de base experimental. Ele usa uma probabilidade de perda configurada e as últimas observações de agentes distintos. Seus resultados dependem dessas hipóteses; não representam diagnóstico validado em redes reais.
+O estimador de estado e o ranking de causa são linhas de base bayesianas com probabilidades configuradas e hipótese de falha dominante. O diagnóstico compara falha de nó, região, enlace e agente/enlace de retorno. Seus resultados dependem dessas hipóteses; não representam diagnóstico validado em redes reais.
+
+## Experimentos e testes
+
+O benchmark compara `periodic` e `adaptive` com sementes pareadas e orçamento igual. Ele reporta precisão, recall, F1, falsos alarmes, desconhecidos, cobertura, incerteza, custo dos caminhos e acerto top-1/top-3 do diagnóstico quando existe uma falha injetada.
+
+As equações, hipóteses e limitações do diagnóstico e do active sensing estão em [`docs/DIAGNOSTICO_E_SENSING.md`](docs/DIAGNOSTICO_E_SENSING.md).
 
 ## Testes
 
@@ -64,11 +85,11 @@ Execute os testes unitários incluídos:
 python -m unittest discover -s tests
 ```
 
-Eles cobrem reprodutibilidade por semente, inferência conservadora diante de perdas independentes, interrupções regionais e o significado de ausência de evidência.
+Os oito testes cobrem reprodutibilidade, inferência e abstenção, interrupções regionais, diagnóstico de enlace, ambiguidade entre falha de agente e enlace de retorno, limite de orçamento adaptativo e comparação pareada.
 
 ## Interface visual planejada
 
-A próxima camada visual seguirá o conceito **Black Hole Observatory**: topologia 2D, fluxos sincronizados às observações, horizonte dimensionado por métricas reais e replay temporal de experimentos. Nós inferidos e desconhecidos terão tratamentos visuais distintos, com evidências e valores acessíveis sem depender apenas de cor ou animação. O 3D completo fica para depois da validação dessa visualização 2D.
+A próxima camada visual seguirá o conceito **Black Hole Observatory**: cena 3D e alternativa 2D, fluxos sincronizados às sondagens e observações, horizonte ligado à cobertura direta e replay temporal. O campo `timeline` distingue passo da sondagem, horário da observação e recebimento pelo núcleo. Nós inferidos e desconhecidos terão tratamentos distintos e justificativas inspecionáveis. O leiaute espacial servirá para visualização e não representa coordenadas físicas.
 
 ## Histórico do protótipo
 
