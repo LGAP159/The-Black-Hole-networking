@@ -3,6 +3,7 @@ from __future__ import annotations
 import math
 
 from .models import Link, Node, Observation, ObserverAgent, SimulationConfig
+from .inference import hmm_probability_unavailable
 from .topology import Topology, shortest_path
 
 
@@ -17,17 +18,31 @@ def _posterior_for_node(
     step: int,
     observations: list[Observation],
     config: SimulationConfig,
+    failure_domains: dict[str, str],
 ) -> float:
-    latest_by_agent: dict[str, Observation] = {}
+    if config.estimator_mode == "hmm-temporal":
+        return hmm_probability_unavailable(
+            node, step, observations, config, failure_domains
+        )
+    latest_by_domain: dict[str, Observation] = {}
     for observation in observations:
         if observation.node_id != node.node_id or observation.received_step > step:
             continue
         if step - observation.observed_step > config.freshness_window_steps:
             continue
-        previous = latest_by_agent.get(observation.agent_id)
-        if previous is None or observation.observed_step > previous.observed_step:
-            latest_by_agent[observation.agent_id] = observation
-    evidence = list(latest_by_agent.values())
+        domain = failure_domains.get(observation.agent_id, observation.agent_id)
+        previous = latest_by_domain.get(domain)
+        if (
+            previous is None
+            or observation.observed_step > previous.observed_step
+            or (
+                observation.observed_step == previous.observed_step
+                and observation.responded
+                and not previous.responded
+            )
+        ):
+            latest_by_domain[domain] = observation
+    evidence = list(latest_by_domain.values())
     if not evidence:
         return config.prior_unavailable
 
@@ -91,11 +106,31 @@ def select_probe_actions(
         for agent in topology.agents
         for node in topology.nodes
     ]
+    failure_domains = {
+        agent.agent_id: agent.failure_domain for agent in topology.agents
+    }
     budget = effective_probe_budget(config, topology)
 
     if config.strategy == "periodic":
         start = (step * budget) % len(pairs)
-        chosen = [pairs[(start + offset) % len(pairs)] for offset in range(budget)]
+        candidates = [pairs[(start + offset) % len(pairs)] for offset in range(len(pairs))]
+        chosen = []
+        spent = 0.0
+        for agent_id, node_id in candidates:
+            agent = agent_by_id[agent_id]
+            path = shortest_path(topology, agent.attached_node, node_id) or ()
+            path_cost = 1.0 + sum(
+                link.cost for link in topology.links if link.link_id in path
+            )
+            if (
+                config.probe_cost_budget_per_step is not None
+                and spent + path_cost > config.probe_cost_budget_per_step
+            ):
+                continue
+            chosen.append((agent_id, node_id))
+            spent += path_cost
+            if len(chosen) >= budget:
+                break
     else:
         scores: list[tuple[float, str, str, tuple[str, ...], float]] = []
         for agent_id, node_id in pairs:
@@ -105,14 +140,31 @@ def select_probe_actions(
             planned_path = path or ()
             link_costs = {link.link_id: link.cost for link in topology.links}
             cost = 1.0 + sum(link_costs[link_id] for link_id in planned_path)
-            belief = _posterior_for_node(node, step - 1, observations, config)
+            belief = _posterior_for_node(
+                node, step - 1, observations, config, failure_domains
+            )
             gain = expected_information_gain(belief, config)
             utility = gain * (0.5 + node.criticality) / cost
             scores.append((utility, agent_id, node_id, planned_path, cost))
-        chosen = [
-            (agent_id, node_id)
-            for _, agent_id, node_id, _, _ in sorted(scores, key=lambda item: (-item[0], item[1], item[2]))[:budget]
-        ]
+        chosen = []
+        spent = 0.0
+        chosen_domain_targets: set[tuple[str, str]] = set()
+        for _, agent_id, node_id, _, cost in sorted(
+            scores, key=lambda item: (-item[0], item[1], item[2])
+        ):
+            domain_target = (failure_domains[agent_id], node_id)
+            if config.strategy == "adaptive-dependency" and domain_target in chosen_domain_targets:
+                continue
+            if (
+                config.probe_cost_budget_per_step is not None
+                and spent + cost > config.probe_cost_budget_per_step
+            ):
+                continue
+            chosen.append((agent_id, node_id))
+            spent += cost
+            chosen_domain_targets.add(domain_target)
+            if len(chosen) >= budget:
+                break
 
     output: list[dict[str, object]] = []
     link_costs = {link.link_id: link.cost for link in topology.links}

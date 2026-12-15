@@ -14,6 +14,7 @@ from .models import (
     Reachability,
     SimulationConfig,
 )
+from .inference import hmm_probability_unavailable
 
 
 def correlated_gap_events(
@@ -94,6 +95,7 @@ def estimate_node(
     observations: list[Observation],
     gap_events: list[CorrelatedEvent],
     config: SimulationConfig,
+    failure_domains: dict[str, str] | None = None,
 ) -> Estimate:
     active_gaps = {
         (event.region, event.observed_step)
@@ -110,19 +112,40 @@ def estimate_node(
             and not observation.responded
         )
     ]
-    latest_by_agent: dict[str, Observation] = {}
+    latest_by_domain: dict[str, Observation] = {}
     for observation in usable:
-        previous = latest_by_agent.get(observation.agent_id)
-        if previous is None or observation.observed_step > previous.observed_step:
-            latest_by_agent[observation.agent_id] = observation
-    evidence = list(latest_by_agent.values())
+        domain = (
+            failure_domains.get(observation.agent_id, observation.agent_id)
+            if failure_domains is not None
+            else observation.agent_id
+        )
+        previous = latest_by_domain.get(domain)
+        if (
+            previous is None
+            or observation.observed_step > previous.observed_step
+            or (
+                observation.observed_step == previous.observed_step
+                and observation.responded
+                and not previous.responded
+            )
+        ):
+            # Agents attached to the same observer path are one evidence unit.
+            # At equal timestamps, a positive response takes precedence over misses.
+            latest_by_domain[domain] = observation
+    evidence = list(latest_by_domain.values())
     current_evidence = [item for item in evidence if item.observed_step == step]
     last_observation_step = max((item.observed_step for item in evidence), default=None)
     evidence_ids = tuple(sorted(item.observation_id for item in evidence))
     current_gap = (node.region, step) in active_gaps
-    probability_unavailable = (
-        0.5 if current_gap or not current_evidence else posterior_unavailable(evidence, config)
-    )
+    domain_map = failure_domains or {}
+    if config.estimator_mode == "hmm-temporal":
+        probability_unavailable = hmm_probability_unavailable(
+            node, step, observations, config, domain_map, gap_events
+        )
+    else:
+        probability_unavailable = (
+            0.5 if current_gap or not current_evidence else posterior_unavailable(evidence, config)
+        )
 
     if current_gap:
         reachability = Reachability.UNKNOWN
@@ -186,6 +209,8 @@ def hoc_metrics(
     inside = sum(item.horizon_zone == HorizonZone.INSIDE for item in estimates)
     frontier = sum(item.horizon_zone == HorizonZone.FRONTIER for item in estimates)
     outside = sum(item.horizon_zone == HorizonZone.OUTSIDE for item in estimates)
+    if inside + frontier + outside != len(nodes):
+        raise AssertionError("inside + frontier + outside deve igualar o total de nós")
     freshness_values: list[float] = []
     for node in nodes:
         positives = [
@@ -200,6 +225,19 @@ def hoc_metrics(
         )
     uncertainty = sum(binary_entropy(item.probability_unavailable) for item in estimates) / len(nodes)
     mean_confidence = sum(item.confidence for item in estimates) / len(nodes)
+    used_ids = {
+        evidence_id for estimate in estimates for evidence_id in estimate.evidence_ids
+    }
+    used_observations = [
+        observation
+        for node_observations in observations_by_node.values()
+        for observation in node_observations
+        if observation.observation_id in used_ids
+    ]
+    perception_delays = [
+        max(0, item.received_step - item.observed_step)
+        for item in used_observations
+    ]
     scheduled = [action for action in actions if int(action["selected_step"]) <= step]
     return {
         "step": step,
@@ -210,6 +248,13 @@ def hoc_metrics(
             "mean_freshness": round(sum(freshness_values) / len(nodes), 4),
             "mean_confidence": round(mean_confidence, 4),
             "normalized_uncertainty": round(uncertainty, 4),
+            "perception_delay_steps": {
+                "count": len(perception_delays),
+                "mean": round(sum(perception_delays) / len(perception_delays), 4)
+                if perception_delays
+                else None,
+                "max": max(perception_delays, default=None),
+            },
             "note": "Indicadores separados; não são condensados em um índice único.",
         },
         "zones": {
@@ -241,13 +286,42 @@ def evaluate_run(
     gap_events: list[CorrelatedEvent],
 ) -> dict[str, Any]:
     tp = fp = fn = tn = unknown_count = 0
+    av_tp = av_fp = av_fn = av_tn = 0
+    brier_total = log_loss_total = 0.0
+    availability_brier_total = availability_log_loss_total = 0.0
+    decided_errors = decided_count = 0
+    calibration_bins = [
+        {"count": 0, "confidence": 0.0, "frequency": 0.0} for _ in range(10)
+    ]
     total = config.steps * len(nodes)
     for step, estimates in enumerate(estimates_by_step):
         by_id = {item.node_id: item for item in estimates}
         for node in nodes:
             estimate = by_id[node.node_id]
             actual_down = not truth_by_step[step]["nodes"][node.node_id]["reachable_to_core"]
+            actual_service_down = not truth_by_step[step]["nodes"][node.node_id]["service_available"]
             predicted_down = estimate.reachability == Reachability.UNAVAILABLE
+            probability_down = min(max(estimate.probability_unavailable, 1e-12), 1.0 - 1e-12)
+            brier_total += (probability_down - float(actual_down)) ** 2
+            log_loss_total -= (
+                math.log(probability_down)
+                if actual_down
+                else math.log(1.0 - probability_down)
+            )
+            availability_brier_total += (probability_down - float(actual_service_down)) ** 2
+            availability_log_loss_total -= (
+                math.log(probability_down)
+                if actual_service_down
+                else math.log(1.0 - probability_down)
+            )
+            bin_index = min(9, int(probability_down * 10))
+            bin_row = calibration_bins[bin_index]
+            bin_row["count"] += 1
+            bin_row["confidence"] += probability_down
+            bin_row["frequency"] += float(actual_down)
+            if estimate.reachability != Reachability.UNKNOWN:
+                decided_count += 1
+                decided_errors += predicted_down != actual_down
             unknown_count += estimate.reachability == Reachability.UNKNOWN
             if actual_down and predicted_down:
                 tp += 1
@@ -257,14 +331,28 @@ def evaluate_run(
                 fn += 1
             else:
                 tn += 1
+            if actual_service_down and predicted_down:
+                av_tp += 1
+            elif not actual_service_down and predicted_down:
+                av_fp += 1
+            elif actual_service_down:
+                av_fn += 1
+            else:
+                av_tn += 1
     precision = tp / (tp + fp) if tp + fp else 0.0
     recall = tp / (tp + fn) if tp + fn else 0.0
     f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
     false_alarm = fp / (fp + tn) if fp + tn else 0.0
+    ece = sum(
+        row["count"] / total
+        * abs(row["confidence"] / row["count"] - row["frequency"] / row["count"])
+        for row in calibration_bins
+        if row["count"]
+    )
 
     expected_scope: str | None = None
     expected_target: str | None = None
-    if config.scenario == "node-outage":
+    if config.scenario in {"node-outage", "intermittent-node-outage"}:
         expected_scope, expected_target = "node", "node-000"
     elif config.scenario == "correlated-outage":
         expected_scope, expected_target = "region", "region-00"
@@ -312,6 +400,7 @@ def evaluate_run(
 
     return {
         "unavailable_detection": {
+            "target": "core_reachability",
             "precision": round(precision, 4),
             "recall": round(recall, 4),
             "f1": round(f1, 4),
@@ -324,6 +413,31 @@ def evaluate_run(
                 "false_negative_including_unknown": fn,
                 "true_negative": tn,
             },
+        },
+        "service_availability_detection": {
+            "target": "device_service_availability (reachability estimate scored against separate truth)",
+            "precision": round(av_tp / (av_tp + av_fp), 4) if av_tp + av_fp else 0.0,
+            "recall": round(av_tp / (av_tp + av_fn), 4) if av_tp + av_fn else 0.0,
+            "false_alarm_rate": round(av_fp / (av_fp + av_tn), 4) if av_fp + av_tn else 0.0,
+            "confusion_counts": {
+                "true_positive": av_tp,
+                "false_positive": av_fp,
+                "false_negative_including_unknown": av_fn,
+                "true_negative": av_tn,
+            },
+        },
+        "probabilistic_quality": {
+            "brier_score": round(brier_total / total, 6),
+            "log_loss": round(log_loss_total / total, 6),
+            "ece_10_bins": round(ece, 6),
+            "service_availability_proxy_brier": round(availability_brier_total / total, 6),
+            "service_availability_proxy_log_loss": round(availability_log_loss_total / total, 6),
+        },
+        "abstention": {
+            "coverage": round(decided_count / total, 4),
+            "risk_when_not_abstaining": (
+                round(decided_errors / decided_count, 4) if decided_count else None
+            ),
         },
         "diagnosis_top1_accuracy_during_injected_fault": (
             round(diagnosis_hits / diagnosis_total, 4) if diagnosis_total else None

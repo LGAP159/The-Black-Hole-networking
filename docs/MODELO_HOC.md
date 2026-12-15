@@ -19,7 +19,7 @@ Uma ausência de resposta é uma observação sobre a tentativa. Ela não confir
 O estimador produz um estado epistemológico separado:
 
 - **Observado:** uma resposta foi recebida no passo atual; confirma alcance naquele instante.
-- **Inferido:** evidências negativas de agentes distintos ultrapassam o limiar probabilístico configurado.
+- **Inferido:** evidências negativas de domínios de observação distintos ultrapassam o limiar probabilístico configurado.
 - **Desconhecido:** a evidência é ausente, antiga, conflitante ou insuficiente.
 
 As estimativas guardam a probabilidade de indisponibilidade e os IDs das observações usadas. A causa de uma indisponibilidade permanece desconhecida.
@@ -32,9 +32,9 @@ Para a hipótese (D) de indisponibilidade, o protótipo parte de uma probabilida
 P(D\mid E)=\frac{P(E\mid D)P(D)}{P(E\mid D)P(D)+P(E\mid \neg D)P(\neg D)}
 \]
 
-O modelo usa a taxa de perda configurada como \(P(\text{sem resposta}\mid\text{disponível})\) e um parâmetro explícito para \(P(\text{resposta}\mid D)\). Uma indisponibilidade só é inferida se a probabilidade posterior superar o limiar, houver evidência recente e pelo menos dois agentes distintos contribuírem com misses na janela.
+O modelo usa a taxa de perda configurada como \(P(\text{sem resposta}\mid\text{disponível})\) e um parâmetro explícito para \(P(\text{resposta}\mid D)\). Uma indisponibilidade só é inferida se a probabilidade posterior superar o limiar, houver evidência recente e pelo menos dois domínios de observação distintos contribuírem com misses na janela. Essa quantidade ainda é configurada pelo campo `minimum_independent_agents`.
 
-Essa linha de base assume domínios de falha independentes para agentes distintos. Falhas de infraestrutura compartilhadas violam essa hipótese; por isso, perdas sincronizadas numa região geram um **candidato a evento compartilhado** e seus timeouts não são usados para declarar cada nó indisponível. O rótulo do evento indica correlação, não causalidade.
+Essa linha de base usa o domínio do observador como unidade de evidência. `observer_coupling` varia de 0 (domínios separados) a 1 (um domínio compartilhado). Falhas de infraestrutura compartilhadas entre domínios ainda podem correlacionar resultados; perdas sincronizadas numa região geram um **candidato a evento compartilhado** e seus timeouts não são usados para declarar cada nó indisponível. O rótulo do evento indica correlação, não causalidade. O parâmetro é uma aproximação controlada: a topologia sintética ainda não deriva correlação do conjunto exato de enlaces compartilhados por cada rota.
 
 O motor de diagnóstico também calcula um ranking posterior entre hipótese sem falha, falha de nó, falha de região, falha de enlace e falha de agente/enlace de retorno. A hipótese considera uma falha dominante. Não representa uma rede bayesiana causal geral, não modela múltiplas falhas simultâneas e não transforma o maior posterior em causalidade comprovada.
 

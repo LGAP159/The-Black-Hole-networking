@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass
 from enum import StrEnum
+import math
 
 
 class KnowledgeState(StrEnum):
@@ -98,6 +99,11 @@ class SimulationConfig:
     max_delay_steps: int = 1
     max_buffered_observations: int = 10_000
     scenario: str = "baseline"
+    topology_family: str = "regional-chain"
+    observer_coupling: float = 0.0
+    estimator_mode: str = "bayes-independent"
+    hmm_failure_probability: float = 0.01
+    hmm_recovery_probability: float = 0.20
     fault_start: int = 10
     fault_duration: int = 6
     freshness_window_steps: int = 3
@@ -107,6 +113,8 @@ class SimulationConfig:
     minimum_independent_agents: int = 2
     strategy: str = "periodic"
     probe_budget_per_step: int | None = None
+    probe_cost_budget_per_step: float | None = None
+    strict_invariants: bool = False
 
     def validate(self) -> None:
         if self.node_count < 1:
@@ -129,6 +137,9 @@ class SimulationConfig:
             "prior_unavailable",
             "assumed_response_if_unavailable",
             "inference_threshold",
+            "observer_coupling",
+            "hmm_failure_probability",
+            "hmm_recovery_probability",
         ):
             value = getattr(self, name)
             if not 0.0 <= value <= 1.0:
@@ -141,8 +152,15 @@ class SimulationConfig:
             raise ValueError("minimum_independent_agents precisa ser pelo menos 1")
         if self.probe_budget_per_step is not None and self.probe_budget_per_step < 1:
             raise ValueError("probe_budget_per_step precisa ser pelo menos 1")
-        if self.strategy not in {"periodic", "adaptive"}:
-            raise ValueError("strategy deve ser periodic ou adaptive")
+        if self.probe_cost_budget_per_step is not None and (
+            not math.isfinite(self.probe_cost_budget_per_step)
+            or self.probe_cost_budget_per_step <= 0.0
+        ):
+            raise ValueError("probe_cost_budget_per_step precisa ser positivo e finito")
+        if self.strategy not in {"periodic", "adaptive", "adaptive-dependency"}:
+            raise ValueError("strategy deve ser periodic, adaptive ou adaptive-dependency")
+        if self.estimator_mode not in {"bayes-independent", "hmm-temporal"}:
+            raise ValueError("estimator_mode deve ser bayes-independent ou hmm-temporal")
         if self.scenario not in {
             "baseline",
             "node-outage",
@@ -150,8 +168,17 @@ class SimulationConfig:
             "correlated-outage",
             "link-outage",
             "agent-outage",
+            "intermittent-node-outage",
+            "multi-fault",
         }:
             raise ValueError("scenario inválido")
+        if self.topology_family not in {
+            "regional-chain",
+            "regional-ring",
+            "regional-star",
+            "regional-mesh",
+        }:
+            raise ValueError("topology_family inválida")
         if self.scenario in {"link-outage", "region-partition"} and self.node_count < 4:
             raise ValueError("link-outage e region-partition precisam de pelo menos 4 nós")
 

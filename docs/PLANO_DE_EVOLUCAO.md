@@ -123,26 +123,53 @@ Adicionar banco, interface, aprendizado de máquina ou integração com redes re
 
 O pacote `black_hole_networking` agora contém:
 
-- grafo sintético explícito com nós, enlaces locais, gateways regionais e backbone;
-- agentes em regiões distintas, paths para alvos e núcleo, heartbeats e buffers;
-- injeção de indisponibilidade de nó, enlace, agente, partição regional e falhas correlacionadas;
-- estado de referência separado das observações recebidas e do estimador;
-- ranking bayesiano de falha única entre nó, região, enlace e agente/enlace de retorno;
-- políticas de sondagem periódica e adaptativa, com orçamento igual e utilidade baseada em ganho esperado de entropia por custo;
-- benchmark pareado por sementes, com intervalo de 95% aproximado e métricas de diagnóstico/observabilidade;
-- HOC multidimensional, rastro JSON e timeline que preserva sondagem, observação e recebimento para replay;
-- oito testes unitários para repetibilidade, inferência, partição, topologia, orçamento adaptativo, hipótese de falha de agente e benchmark.
+- famílias regionais chain, ring, star e mesh, grau de acoplamento de observadores configurável e relógio inteiro simulado;
+- cenários de falha de nó, enlace, agente, partição regional, falha correlacionada, alternância intermitente e falhas simultâneas para red-team;
+- orçamento por contagem de sondagens e teto opcional de custo de caminho por passo;
+- distinção de avaliação entre alcançabilidade ao núcleo e disponibilidade do serviço, explicitando que a estimativa probabilística atual é de alcançabilidade;
+- proveniência com versão do modelo, commit, fingerprint do código local, seed, hashes e ambiente;
+- métricas de calibração (Brier, log loss e ECE), risco de abstenção e atraso de percepção;
+- E13 com varredura pareada de tamanhos, orçamentos de sondagem/custo, perdas, atraso, topologia, acoplamento, estimadores Bayes/HMM e políticas periódica/adaptativa/dependency-aware; inclui resultados brutos, diferenças pareadas por permutação/Holm e heurística de joelho;
+- red-team de desvio de prior, atrasos/expiração, acoplamento, intermitência e falhas simultâneas;
+- legado TCP isolado em `legacy/` e 20 testes unitários.
 
-Limitações: o grafo ainda é gerado por uma topologia simples de estrelas regionais com backbone em cadeia; não há rotas redundantes, entrada/saída dinâmica de nós, topologia configurável, falhas múltiplas no diagnóstico ou agentes executados em processos separados. Os parâmetros probabilísticos são hipóteses do simulador e não foram calibrados com dados externos. O diagnóstico é uma linha de base de falha única, não prova causalidade.
+Limitações deliberadas antes da interface: as topologias são famílias regionais geradas, não grafos arbitrários; a dependência é um parâmetro agregado e não uma matriz derivada das interseções de enlaces; falhas simultâneas existem como cenário adversarial, mas o diagnóstico causal ainda ranqueia uma falha dominante; o HMM binário é uma linha de base sem aprendizado/calibração externa; os intervalos de médias continuam normais aproximados. Disponibilidade de serviço é avaliada contra a verdade separadamente, mas o estimador probabilístico atual ainda estima alcançabilidade, não disponibilidade isolada.
 
 ## Direção de interface
 
-O conceito visual **Black Hole Observatory** está especificado em [`DIRETRIZES_VISUAIS.md`](DIRETRIZES_VISUAIS.md). O JSON agora fornece nós, enlaces, caminhos, estados de enlaces, sondagens, heartbeats, observações recebidas, diagnósticos e métricas temporais. Esses campos sustentam grafo e replay 3D sem inventar conexões. A visualização deve continuar separando cobertura, frescor, confiança e incerteza.
+O conceito visual **Black Hole Observatory** está especificado em [`DIRETRIZES_VISUAIS.md`](DIRETRIZES_VISUAIS.md). A primeira entrega agora inclui cena 3D e alternativa 2D, replay do contrato JSON, inspeção de evidências e servidor local para abrir no navegador. O visualizador separa HOC de estado epistemológico e não executa inferência.
 
 ## Próximas etapas
 
-1. Permitir topologias configuráveis, rotas alternativas e mudanças de membros ao longo do tempo.
-2. Modelar e calibrar falhas compartilhadas e simultâneas; avaliar calibração posterior além do acerto top-1.
-3. Fazer varredura de sementes, perdas, latências, orçamentos e tamanhos de rede antes de publicar conclusões do benchmark.
-4. Implementar a animação 3D e o replay consumindo o `timeline` JSON, com uma visualização 2D acessível e movimento reduzido.
-5. Considerar banco de dados, agentes reais e integração com SpaceOps após a avaliação do simulador.
+1. **Próxima mudança planejada:** avaliar a primeira entrega visual com usuários e acrescentar séries temporais comparáveis de HOC, entropia e atividade de sondagem; então decidir se o Simulation Lab vale o escopo.
+2. Antes de qualquer conclusão científica, executar o E13 com dezenas de sementes por célula e publicar os parâmetros/resultados junto dos artefatos.
+3. Em uma fase de pesquisa posterior, avaliar grafos arbitrários/dinâmicos, dependência por interseção real de enlaces, diagnóstico de múltiplas falhas e estimativa isolada de disponibilidade de serviço.
+4. Considerar banco de dados, agentes reais e integração com SpaceOps somente após a validação do simulador.
+
+## E13 — Observability Limit Study
+
+### Pergunta de pesquisa
+
+Para uma topologia, dinâmica de falhas, latência/perda de retorno e orçamento de sondagem definidos, em que condições a incerteza residual ou a abstenção deixam de cair mesmo quando a política de sondagem melhora?
+
+O E13 procura limites condicionados ao modelo, não um limite universal. A primeira execução deve usar a topologia regional existente e variar orçamento, perda de sondagem, perda do enlace ao núcleo, atraso e estratégia. Etapas seguintes ampliarão a matriz para topologias redundantes e dependência explícita entre observadores.
+
+### Hipóteses
+
+1. Há um ponto de ruptura em que o atraso de percepção se aproxima da escala temporal das falhas e a evidência recebida deixa de representar o estado atual.
+2. Agentes com caminhos ou gateways compartilhados produzem retornos decrescentes ao aumentar o orçamento.
+3. A política adaptativa ajuda principalmente com orçamento intermediário; sob opacidade estrutural, as políticas convergem para um piso de incerteza.
+
+### Métricas mínimas
+
+Relatar em separado cobertura inside/frontier/outside, taxa de abstenção, frescor, atraso de percepção das evidências usadas, entropia residual, custo de sondagem e qualidade probabilística (Brier, log loss e ECE). Não combinar essas dimensões em um único índice.
+
+### Fases de implementação e aceite
+
+1. **Instrumentação reproduzível:** concluída; reexecuções têm teste de igualdade de `result_hash` e metadados incluem fingerprint do código.
+2. **Varredura E13 de linha de base:** runner concluído, incluindo tamanho, famílias regionais, acoplamento, perda, atraso, orçamento e Bayes/HMM. A execução científica completa com dezenas de sementes ainda precisa ser gerada antes de publicar resultados.
+3. **Contratos e falsificação:** concluídos para invariantes implementáveis no simulador; red-team cobre atraso/expiração, prior shift, intermitência, dependência e cenário multi-fault. Diagnóstico de causa múltipla permanece limitação do modelo.
+4. **Topologias e dependência:** concluídas para as famílias regionais e acoplamento sintético; grafos dinâmicos e dependência derivada das rotas permanecem pesquisa futura.
+5. **Curadoria:** mover o protótipo TCP para `legacy/`, atualizar referências e preservar comandos documentados do simulador atual. Esta movimentação já foi aplicada.
+
+O E13 inicial não deve alegar limites teóricos: ele estima fronteiras empíricas para as famílias de topologia, falhas e parâmetros efetivamente avaliados. O gerador já oferece chain, ring, star e mesh entre gateways regionais; a estrutura local ainda é uma estrela e não há topologia arbitrária nem acoplamento de falhas parametrizado.

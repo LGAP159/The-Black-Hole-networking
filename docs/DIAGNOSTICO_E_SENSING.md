@@ -21,6 +21,7 @@ As saídas são um ranking com posterior, escopo e alvo. O ranking permite que h
 ### Limites do modelo atual
 
 - O estimador de diagnóstico considera uma falha dominante por passo.
+- Resultados entregues com atraso entram no diagnóstico no passo de recebimento, associados ao passo original da sondagem, desde que ainda estejam na janela de frescor. Sua contribuição decai linearmente com a idade; é uma aproximação inicial, não um modelo temporal aprendido.
 - Os priors dividem uma massa configurada entre as hipóteses candidatas; não foram calibrados.
 - A verossimilhança usa perda de sondagem, probabilidade de resposta sob falha, atraso e heartbeats configurados.
 - Hipóteses de falhas simultâneas, parâmetros dependentes de dados e redes bayesianas dinâmicas ainda não estão implementadas.
@@ -42,7 +43,9 @@ U(a)=\frac{IG(a)\cdot w_{criticidade}}{1+\sum_{e\in caminho(a)} custo(e)}
 
 Com um orçamento fixo por passo, `adaptive` seleciona as ações com maior utilidade estimada. `periodic` percorre pares agente-nó numa ordem cíclica. Ambas respeitam o mesmo número de sondagens no benchmark.
 
-Essa implementação é uma estratégia gulosa de uma etapa. Ela não planeja vários passos à frente nem inclui valor de informação sobre hipóteses de falha de enlace no cálculo de utilidade.
+Essa implementação é uma estratégia gulosa de uma etapa. Agentes ligados ao mesmo gateway compartilham um domínio de evidência para evitar contar sondagens co-localizadas como confirmações independentes. A topologia não captura toda correlação causada por enlaces compartilhados entre domínios. A política não planeja vários passos à frente nem inclui valor de informação sobre hipóteses de falha de enlace no cálculo de utilidade.
+
+`adaptive-dependency` acrescenta uma restrição de seleção: não agenda o mesmo alvo duas vezes através do mesmo domínio de observação em um passo. O estimador `hmm-temporal` filtra um estado binário com probabilidades configuráveis de falha e recuperação; uma observação atrasada é aplicada ao seu passo de observação e a crença é propagada até o passo atual. É uma linha de base temporal, sem parâmetros aprendidos ou transições multiestado.
 
 ## Benchmark
 

@@ -21,6 +21,8 @@ O desenho deve comunicar cobertura direta com uma dimensão visual própria; fre
 
 ## Primeira entrega visual: cena 3D sincronizada com o experimento
 
+Estado: implementada como primeira versão em `visualization/frontend/index.html`, consumindo o schema visual `1.0.0`. A entrega inclui replay, filtros HOC/epistemologia, inspeção, auditoria opcional e vista 2D. Os gráficos temporais completos e o Simulation Lab continuam fora deste primeiro corte.
+
 A etapa visual posterior ao núcleo científico será uma cena 3D navegável ligada ao rastro do simulador, acompanhada de uma alternativa 2D e controles de movimento reduzido. O posicionamento espacial dos nós será um layout de visualização derivado do grafo; não representa coordenadas físicas nem distância real.
 
 ### Network Universe

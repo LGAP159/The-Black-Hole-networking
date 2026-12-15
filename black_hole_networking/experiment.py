@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import hashlib
+import ast
+import inspect
 import json
 import random
 from collections import defaultdict
@@ -8,8 +10,10 @@ from dataclasses import asdict, replace
 from typing import Any
 
 from .diagnosis import diagnose_step
+from .clock import SimulationClock
 from .estimation import correlated_gap_events, estimate_node, evaluate_run, hoc_metrics
 from .models import HeartbeatObservation, Observation, SimulationConfig
+from .provenance import build_provenance
 from .strategies import effective_probe_budget, select_probe_actions
 from .topology import Topology, active_link_ids, build_topology, reachable_from_core, service_available, shortest_path
 
@@ -21,7 +25,7 @@ def _random_for(seed: int, *parts: object) -> random.Random:
 
 
 def _agent_active(config: SimulationConfig, agent_id: str, step: int) -> bool:
-    if config.scenario != "agent-outage":
+    if config.scenario not in {"agent-outage", "multi-fault"}:
         return True
     return not (
         agent_id == "agent-00"
@@ -44,6 +48,62 @@ def _serialize_estimate(item: Any) -> dict[str, Any]:
     return result
 
 
+def _check_strict_invariants(result: dict[str, Any], config: SimulationConfig) -> None:
+    from .diagnosis import diagnose_step
+    from .estimation import correlated_gap_events, estimate_node
+    from .strategies import select_probe_actions
+
+    for component in (estimate_node, correlated_gap_events, diagnose_step, select_probe_actions):
+        if "ground_truth" in inspect.signature(component).parameters:
+            raise AssertionError(f"{component.__name__} não pode receber ground_truth")
+        tree = ast.parse(inspect.getsource(component))
+        forbidden_names = {"ground_truth", "truth_by_step"}
+        leaked_names = {
+            identifier
+            for node in ast.walk(tree)
+            for identifier in (
+                [node.id] if isinstance(node, ast.Name)
+                else [node.attr] if isinstance(node, ast.Attribute)
+                else [node.value] if isinstance(node, ast.Constant) and isinstance(node.value, str)
+                else []
+            )
+            if identifier in forbidden_names
+        }
+        if leaked_names:
+            raise AssertionError(
+                f"{component.__name__} acessa campos exclusivos de avaliação: {sorted(leaked_names)}"
+            )
+
+    budget = int(result["summary"]["probe_budget_per_step"])
+    actions = result["probe_schedule"]
+    costs_by_step: dict[int, float] = defaultdict(float)
+    counts_by_step: dict[int, int] = defaultdict(int)
+    for action in actions:
+        step = int(action["selected_step"])
+        cost = float(action["cost"])
+        if cost < 0:
+            raise AssertionError("custo de sondagem não pode ser negativo")
+        costs_by_step[step] += cost
+        counts_by_step[step] += 1
+    if any(count > budget for count in counts_by_step.values()):
+        raise AssertionError("orçamento de sondagens excedido")
+    if config.probe_cost_budget_per_step is not None and any(
+        spent > config.probe_cost_budget_per_step + 1e-8
+        for spent in costs_by_step.values()
+    ):
+        raise AssertionError("orçamento de custo por passo excedido")
+
+    for metric in result["horizon_metrics"]:
+        step = int(metric["step"])
+        zones = metric["zones"]
+        if zones["inside"] + zones["frontier"] + zones["outside"] != config.node_count:
+            raise AssertionError(f"contagem HOC inválida no passo {step}")
+        expected_cost = sum(cost for action_step, cost in costs_by_step.items() if action_step <= step)
+        actual_cost = metric["cost"]["probe_path_cost_cumulative"]
+        if abs(expected_cost - actual_cost) > 1e-8:
+            raise AssertionError(f"custo acumulado inconsistente no passo {step}")
+
+
 def run_experiment(config: SimulationConfig) -> dict[str, Any]:
     """Run a deterministic graph-based experiment and return a replayable artifact."""
     config.validate()
@@ -51,6 +111,9 @@ def run_experiment(config: SimulationConfig) -> dict[str, Any]:
     nodes = list(topology.nodes)
     agents = list(topology.agents)
     node_by_id = {node.node_id: node for node in nodes}
+    failure_domains = {
+        agent.agent_id: agent.failure_domain for agent in agents
+    }
     agent_core_paths = _path_map(topology)
     selected_actions: list[dict[str, object]] = []
     observations: list[Observation] = []
@@ -62,7 +125,9 @@ def run_experiment(config: SimulationConfig) -> dict[str, Any]:
     buffered_history: list[int] = []
     truth_by_step: list[dict[str, Any]] = []
 
-    for step in range(config.steps):
+    clock = SimulationClock()
+    for _ in range(config.steps):
+        step = clock.now
         enabled_links = active_link_ids(config, topology, step)
         core_component = reachable_from_core(topology, enabled_links)
         step_truth = {
@@ -156,13 +221,14 @@ def run_experiment(config: SimulationConfig) -> dict[str, Any]:
                         responded=responded,
                         path_links=planned_path,
                     )
-                    ready_step = step + _random_for(
+                    delay_steps = _random_for(
                         config.seed,
                         "message-delay",
                         agent.agent_id,
                         node.node_id,
                         step,
                     ).randint(0, config.max_delay_steps)
+                    ready_step = clock.after(delay_steps)
                     if len(queue) >= config.max_buffered_observations:
                         queue.pop(0)
                         dropped_from_buffer += 1
@@ -185,6 +251,7 @@ def run_experiment(config: SimulationConfig) -> dict[str, Any]:
                         retained.append((observation, ready_step))
                 pending[agent.agent_id] = retained
         buffered_history.append(sum(len(queue) for queue in pending.values()))
+        clock.advance()
 
     observations.sort(
         key=lambda item: (item.received_step, item.observed_step, item.agent_id, item.node_id)
@@ -205,6 +272,7 @@ def run_experiment(config: SimulationConfig) -> dict[str, Any]:
                 observations_by_node.get(node.node_id, []),
                 gap_events,
                 config,
+                failure_domains,
             )
             for node in nodes
         ]
@@ -269,12 +337,14 @@ def run_experiment(config: SimulationConfig) -> dict[str, Any]:
             }
         )
 
-    return {
-        "schema_version": "2.0",
+    result = {
+        "schema_version": "2.1",
         "config": config.to_dict(),
         "model_assumptions": {
             "truth_is_evaluation_only": True,
-            "independent_evidence_unit": "latest observation per agent and node inside the freshness window",
+            "independent_evidence_unit": (
+                "latest observation per failure domain and node within the freshness window"
+            ),
             "probe_loss_assumption": config.packet_loss,
             "single_fault_diagnosis": True,
             "diagnosis_is_causal_proof": False,
@@ -310,6 +380,10 @@ def run_experiment(config: SimulationConfig) -> dict[str, Any]:
             "evaluation": evaluation,
         },
     }
+    result["provenance"] = build_provenance(config.to_dict(), result)
+    if config.strict_invariants:
+        _check_strict_invariants(result, config)
+    return result
 
 
 def write_experiment(result: dict[str, Any], output_path: str) -> None:

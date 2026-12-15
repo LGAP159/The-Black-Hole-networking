@@ -35,7 +35,22 @@ def build_topology(config: SimulationConfig) -> Topology:
             links.append(Link(f"local:{gateway}:{node_id}", gateway, node_id, cost=1.0))
 
     ordered_regions = sorted(gateways)
-    for left, right in zip(ordered_regions, ordered_regions[1:]):
+    backbone_pairs: list[tuple[str, str]] = []
+    if config.topology_family in {"regional-chain", "regional-ring"}:
+        backbone_pairs.extend(zip(ordered_regions, ordered_regions[1:]))
+        if config.topology_family == "regional-ring" and len(ordered_regions) > 2:
+            backbone_pairs.append((ordered_regions[0], ordered_regions[-1]))
+    elif config.topology_family == "regional-star":
+        center = ordered_regions[len(ordered_regions) // 2]
+        backbone_pairs.extend((center, region) for region in ordered_regions if region != center)
+    elif config.topology_family == "regional-mesh":
+        backbone_pairs.extend(
+            (ordered_regions[left], ordered_regions[right])
+            for left in range(len(ordered_regions))
+            for right in range(left + 1, len(ordered_regions))
+        )
+    for first, second in backbone_pairs:
+        left, right = sorted((first, second))
         links.append(
             Link(
                 f"backbone:{left}:{right}",
@@ -47,24 +62,42 @@ def build_topology(config: SimulationConfig) -> Topology:
 
     core_region = ordered_regions[len(ordered_regions) // 2]
     core_node_id = gateways[core_region]
-    agents = tuple(
-        ObserverAgent(
-            agent_id=f"agent-{index:02d}",
-            region=ordered_regions[index % len(ordered_regions)],
-            failure_domain=f"observer-path-{index:02d}",
-            attached_node=gateways[ordered_regions[index % len(ordered_regions)]],
-        )
-        for index in range(config.agent_count)
+    independent_domain_count = max(
+        1,
+        config.agent_count - round(config.observer_coupling * (config.agent_count - 1)),
     )
+    agents_list: list[ObserverAgent] = []
+    for index in range(config.agent_count):
+        domain_index = index % independent_domain_count
+        region = ordered_regions[domain_index % len(ordered_regions)]
+        attached_node = gateways[region]
+        agents_list.append(
+            ObserverAgent(
+                agent_id=f"agent-{index:02d}",
+                region=region,
+                failure_domain=f"observer-domain:{domain_index}",
+                attached_node=attached_node,
+            )
+        )
+    agents = tuple(agents_list)
     return Topology(tuple(nodes), tuple(links), agents, core_node_id, gateways)
 
 
 def active_link_ids(config: SimulationConfig, topology: Topology, step: int) -> set[str]:
     active_links = {link.link_id for link in topology.links}
     fault_active = config.fault_start <= step < config.fault_start + config.fault_duration
-    if fault_active and config.scenario in {"link-outage", "region-partition"}:
+    if fault_active and config.scenario in {"link-outage", "region-partition", "multi-fault"}:
         target_link = "backbone:region-00:region-01"
-        if target_link in active_links:
+        if config.scenario == "region-partition":
+            active_links = {
+                link_id
+                for link_id in active_links
+                if not (
+                    link_id.startswith("backbone:")
+                    and "region-00" in link_id.split(":")
+                )
+            }
+        elif target_link in active_links:
             active_links.remove(target_link)
     return active_links
 
@@ -75,6 +108,12 @@ def service_available(config: SimulationConfig, node: Node, step: int) -> bool:
         return True
     if config.scenario == "node-outage" and node.node_id == "node-000":
         return False
+    if config.scenario in {"multi-fault", "intermittent-node-outage"}:
+        if node.node_id == "node-000" and (
+            config.scenario == "multi-fault"
+            or (step - config.fault_start) % 2 == 0
+        ):
+            return False
     if config.scenario == "correlated-outage" and node.region == "region-00":
         return False
     return True

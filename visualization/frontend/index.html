@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Black Hole Observatory</title>
+  <style>
+    :root{color-scheme:dark;--bg:#080d16;--panel:#101927;--line:#263448;--text:#e8eef7;--muted:#9aa9bc;--cyan:#63d7ed;--green:#70d6a3;--amber:#f2bb5c;--red:#fc6e77}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,Segoe UI,sans-serif}button,select,input{font:inherit;color:inherit}button,select{background:#182538;border:1px solid var(--line);border-radius:8px;padding:8px 11px}button{cursor:pointer}button:hover{border-color:var(--cyan)}
+    header{height:58px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;border-bottom:1px solid var(--line);background:#0b121e}header strong{font-size:16px;letter-spacing:.03em}header small{color:var(--muted);margin-left:12px}
+    main{height:calc(100vh - 58px);display:grid;grid-template-columns:minmax(0,1fr) 330px;grid-template-rows:1fr 194px}.scene{position:relative;min-width:0;min-height:0;overflow:hidden;background:radial-gradient(ellipse at 50% 48%,#122239 0,#0a111e 58%,#080d16 100%)}#view3d,#view2d{position:absolute;inset:0;width:100%;height:100%}#view2d{display:none}.toolbar{position:absolute;z-index:2;left:14px;top:14px;display:flex;gap:7px;align-items:center;flex-wrap:wrap}.toolbar label,.audit{background:#101927dd;border:1px solid var(--line);border-radius:8px;padding:7px 9px;color:var(--muted)}.notice{position:absolute;bottom:10px;left:14px;color:var(--muted);font-size:11px}.status{position:absolute;top:16px;right:16px;padding:7px 10px;border-radius:20px;background:#101927dd;color:var(--muted);font-size:12px}
+    aside{grid-column:2;grid-row:1/3;background:var(--panel);border-left:1px solid var(--line);padding:18px;overflow:auto}aside h2{font-size:15px;margin:0 0 10px}aside h3{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:22px 0 8px}.empty{color:var(--muted);font-size:13px}.kv{display:grid;grid-template-columns:1fr auto;gap:6px 12px;font-size:12px}.kv span:nth-child(odd){color:var(--muted)}.pill{display:inline-block;border:1px solid var(--line);border-radius:20px;padding:2px 8px;margin:2px 4px 2px 0;font-size:11px}.hyp{padding:8px 0;border-bottom:1px solid #1d2a3b;font-size:12px}.hyp b{float:right;color:var(--cyan)}code{font-size:11px;color:#b9c8da;overflow-wrap:anywhere}.truth{border:1px solid #70434a;border-radius:8px;padding:9px;color:#ffb1b5;background:#381a202e}
+    .timeline{grid-column:1;grid-row:2;background:#0d1521;border-top:1px solid var(--line);padding:12px 18px;display:flex;flex-direction:column;gap:9px}.metrics{display:flex;gap:18px;flex-wrap:wrap;color:var(--muted);font-size:12px}.metrics b{color:var(--text);font-weight:600}.controls{display:flex;align-items:center;gap:8px}.controls input[type=range]{flex:1;accent-color:var(--cyan)}.controls select{padding:6px}.legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:11px}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}.warning{color:var(--amber)}
+    @media(max-width:850px){main{height:auto;min-height:calc(100vh - 58px);grid-template-columns:1fr;grid-template-rows:minmax(50vh,1fr) 210px auto}.scene{grid-row:1}.timeline{grid-row:2}.timeline,aside{grid-column:1}aside{grid-row:3;border-left:0;border-top:1px solid var(--line);max-height:40vh}.notice{max-width:60%}}
+    @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+  </style>
+  <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.169.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.169.0/examples/jsm/"}}</script>
+</head>
+<body>
+  <header><div><strong>BLACK HOLE OBSERVATORY</strong><small>replay de observabilidade</small></div><div id="experimentTitle">Carregando…</div></header>
+  <main>
+    <section class="scene">
+      <div class="toolbar">
+        <button id="layoutToggle">Vista 2D</button>
+        <label>HOC <select id="zoneFilter"><option value="all">Todas as zonas</option><option>inside</option><option>frontier</option><option>outside</option></select></label>
+        <label>Conhecimento <select id="knowledgeFilter"><option value="all">Todos</option><option>observed</option><option>inferred</option><option>unknown</option></select></label>
+        <label class="audit"><input id="auditToggle" type="checkbox"> auditoria: mostrar ground truth</label>
+      </div>
+      <div class="status" id="frameLabel">Aguardando rastro</div>
+      <canvas id="view3d"></canvas><canvas id="view2d"></canvas>
+      <div class="notice">Layout espacial apenas visual; não representa distância física. Arraste para orbitar e use a roda para zoom.</div>
+    </section>
+    <section class="timeline">
+      <div class="metrics" id="metrics"></div>
+      <div class="controls"><button id="back" aria-label="Passo anterior">◀</button><button id="play">▶ Reproduzir</button><button id="forward" aria-label="Próximo passo">▶|</button><input id="stepSlider" type="range" min="0" max="0" value="0"><span id="stepValue">0 / 0</span><select id="speed"><option value="1200">0,5×</option><option value="700" selected>1×</option><option value="350">2×</option></select></div>
+      <div class="legend"><span><i class="dot" style="background:#70d6a3"></i>inside</span><span><i class="dot" style="background:#f2bb5c"></i>frontier</span><span><i class="dot" style="background:#8492a6"></i>outside</span><span>Forma: observed esfera · inferred octaedro · unknown wireframe</span></div>
+    </section>
+    <aside><h2 id="inspectTitle">Inspeção</h2><div class="empty" id="inspectEmpty">Selecione um nó ou enlace para ver estado, evidências e justificativa.</div><div id="inspect"></div><h3>Diagnóstico global</h3><div id="diagnosis" class="empty">—</div><h3>Relógios do passo</h3><div id="clocks" class="kv"></div><div id="truthPanel" hidden><h3>Estado real — auditoria</h3><div class="truth" id="truth"></div></div></aside>
+  </main>
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    const $ = (id) => document.getElementById(id);
+    const zoneColors = {inside:0x70d6a3, frontier:0xf2bb5c, outside:0x8492a6};
+    const app = {trace:null, frame:0, selected:null, objects:new Map(), positions:new Map(), playing:false, timer:null, is2d:false};
+    const scene = new THREE.Scene(); scene.background = new THREE.Color(0x080d16);
+    const camera = new THREE.PerspectiveCamera(48,1,.1,1000); camera.position.set(17,15,23);
+    const renderer = new THREE.WebGLRenderer({canvas:$('view3d'),antialias:true,alpha:false}); renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+    const controls = new OrbitControls(camera,renderer.domElement); controls.enableDamping=true; controls.target.set(0,0,0);
+    scene.add(new THREE.HemisphereLight(0xc5e8ff,0x162032,2.2));
+    const light = new THREE.DirectionalLight(0xffffff,2.2); light.position.set(8,15,10); scene.add(light);
+    const graph = new THREE.Group(); scene.add(graph);
+    const raycaster=new THREE.Raycaster(), pointer=new THREE.Vector2();
+    function setSize(){const r=$('view3d').getBoundingClientRect(); if(!r.width||!r.height)return; camera.aspect=r.width/r.height; camera.updateProjectionMatrix(); renderer.setSize(r.width,r.height,false); draw2d()}
+    window.addEventListener('resize',setSize);
+    function layout(trace){
+      const byRegion=new Map(); for(const n of trace.topology.nodes){if(n.role==='core')continue;const a=byRegion.get(n.region)||[];a.push(n);byRegion.set(n.region,a)}
+      const regions=[...byRegion.entries()]; const pos=new Map();
+      regions.forEach(([region,list],ri)=>{const ring=regions.length>1?7:2.5;const angle=2*Math.PI*ri/Math.max(regions.length,1);const cx=Math.cos(angle)*ring,cz=Math.sin(angle)*ring;list.forEach((n,i)=>{const a=2*Math.PI*i/list.length;pos.set(n.id,new THREE.Vector3(cx+Math.cos(a)*2.2,(i%3-1)*.65,cz+Math.sin(a)*2.2))})});
+      const core=trace.topology.nodes.find(n=>n.role==='core'); if(core)pos.set(core.id,new THREE.Vector3(0,0,0));
+      trace.topology.agents.forEach((a,i)=>{const p=pos.get(a.node_id)||new THREE.Vector3();pos.set(`agent:${a.id}`,p.clone().add(new THREE.Vector3(.45,1.4+(i%2)*.35,.45)))});
+      return pos;
+    }
+    function disposeGraph(){for(const o of graph.children)o.traverse?.(x=>{x.geometry?.dispose();if(x.material){if(Array.isArray(x.material))x.material.forEach(m=>m.dispose());else x.material.dispose()}});graph.clear();app.objects.clear()}
+    function makeNode(n){const radius=n.role==='core' ? .66 : .45;const geometry=new THREE.SphereGeometry(radius,24,16);const material=new THREE.MeshStandardMaterial({color:0x7ba9c9,emissive:0x102337,roughness:.42,metalness:.12});const mesh=new THREE.Mesh(geometry,material);mesh.position.copy(app.positions.get(n.id));mesh.userData={kind:'node',id:n.id,geometryType:'sphere'};graph.add(mesh);app.objects.set(n.id,mesh);
+      const halo=new THREE.Mesh(new THREE.TorusGeometry(.64,.035,8,40),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.8}));halo.rotation.x=Math.PI/2;halo.position.copy(mesh.position);halo.userData={kind:'node',id:n.id};graph.add(halo);mesh.userData.halo=halo;
+    }
+    function rebuild(){if(!app.trace)return;disposeGraph();app.positions=layout(app.trace);for(const n of app.trace.topology.nodes)makeNode(n);
+      for(const l of app.trace.topology.links){const a=app.positions.get(l.source),b=app.positions.get(l.target);if(!a||!b)continue;const geom=new THREE.BufferGeometry().setFromPoints([a,b]);const line=new THREE.Line(geom,new THREE.LineBasicMaterial({color:0x52677f,transparent:true,opacity:.65}));line.userData={kind:'link',id:l.id};graph.add(line);app.objects.set(l.id,line)}
+      for(const a of app.trace.topology.agents){const mesh=new THREE.Mesh(new THREE.BoxGeometry(.27,.27,.27),new THREE.MeshStandardMaterial({color:0x63d7ed,emissive:0x12313c}));mesh.position.copy(app.positions.get(`agent:${a.id}`));mesh.userData={kind:'agent',id:a.id};graph.add(mesh);app.objects.set(`agent:${a.id}`,mesh)}
+      renderFrame();setSize();
+    }
+    function label(value){return value===null||value===undefined?'—':String(value)}
+    function renderFrame(){if(!app.trace)return;const f=app.trace.steps[app.frame];if(!f)return;const nodes=new Map(f.nodes.map(n=>[n.id,n]));
+      for(const n of app.trace.topology.nodes){const o=app.objects.get(n.id);if(!o)continue;const d=nodes.get(n.id);const color=d?zoneColors[d.hoc_zone]:0x63d7ed;
+        if(d){const radius=n.role==='core' ? .66 : .45,geometryType=d.epistemic_state==='inferred'?'octahedron':d.epistemic_state==='unknown'?'wire-sphere':'sphere';if(o.userData.geometryType!==geometryType){o.geometry.dispose();o.geometry=geometryType==='octahedron'?new THREE.OctahedronGeometry(radius*1.15,0):new THREE.SphereGeometry(radius,24,16);o.userData.geometryType=geometryType}o.material.wireframe=geometryType==='wire-sphere'}
+        o.material.color.setHex(color);o.material.emissive.setHex(d&&d.epistemic_state==='unknown'?0x161b23:0x102337);o.visible=filterNode(d);if(o.userData.halo){o.userData.halo.visible=o.visible;o.userData.halo.material.color.setHex(d?zoneColors[d.hoc_zone]:0x63d7ed);o.userData.halo.scale.setScalar(d?.epistemic_state==='unknown'?1.18:1)} }
+      const links=new Map(f.links.map(l=>[l.id,l])),routeColors=new Map();for(const event of f.probes_and_observations)for(const id of event.route_link_ids)routeColors.set(id,event.responded===false?0xfc6e77:event.status==='delayed'?0xf2bb5c:event.status==='delivered'?0x63d7ed:0x718096);for(const l of app.trace.topology.links){const o=app.objects.get(l.id);if(!o)continue;const row=links.get(l.id),state=$('auditToggle').checked?row?.ground_truth_state:row?.state,routeColor=routeColors.get(l.id);o.material.color.setHex(routeColor??(state==='down'?0xfc6e77:state==='up'?0x70d6a3:0x52677f));o.material.opacity=routeColor!==undefined ? .95 : state==='unknown' ? .45 : .9;o.visible=true}
+      for(const child of [...graph.children])if(child.userData.kind==='probe-marker'){graph.remove(child);child.geometry.dispose();child.material.dispose()}
+      for(const event of f.probes_and_observations){const p=app.positions.get(event.target_node_id);if(!p)continue;const markerColor=event.responded===false?0xfc6e77:event.status==='delayed'?0xf2bb5c:event.status==='delivered'?0x63d7ed:0x718096;const marker=new THREE.Mesh(new THREE.SphereGeometry(.12,12,10),new THREE.MeshBasicMaterial({color:markerColor}));marker.position.copy(p).add(new THREE.Vector3(.55,.42,.15));marker.userData={kind:'probe-marker'};graph.add(marker)}
+      $('frameLabel').textContent=`Passo ${f.step} · ${app.trace.steps.length} frames`; $('stepValue').textContent=`${app.frame+1} / ${app.trace.steps.length}`;$('stepSlider').value=app.frame;
+      const m=f.hoc_metrics;$('metrics').innerHTML=`<span>HOC cobertura direta <b>${pct(m.direct_coverage)}</b></span><span>Frescor <b>${pct(m.freshness)}</b></span><span>Confiança <b>${pct(m.mean_confidence)}</b></span><span>Entropia normalizada <b>${pct(m.normalized_uncertainty)}</b></span><span>Atraso médio <b>${label(m.perception_delay_steps?.mean)} passos</b></span><span>Sondagens <b>${f.probe_count}/${app.trace.experiment.probe_budget}</b></span><span>Custo de sondagem <b>${label(f.probe_cost)}</b></span>`;
+      $('clocks').innerHTML=`<span>probe_step</span><b>${label(f.clocks.probe_step)}</b><span>observation_time</span><b>${label(f.clocks.observation_time)}</b><span>core_ingest_time</span><b>${label(f.clocks.core_ingest_time)}</b>`;
+      $('diagnosis').innerHTML=(f.diagnosis?.top_hypotheses||[]).slice(0,5).map(h=>`<div class="hyp">${esc(h.hypothesis)}<b>${pct(h.posterior)}</b></div>`).join('')||'Sem hipóteses';$('truthPanel').hidden=!$('auditToggle').checked;
+      if(app.selected)inspect(app.selected.kind,app.selected.id);draw2d();
+    }
+    function pct(x){return Number.isFinite(x)?`${(x*100).toFixed(1)}%`:'—'}
+    function filterNode(d){if(!d)return true;return ($('zoneFilter').value==='all'||d.hoc_zone===$('zoneFilter').value)&&($('knowledgeFilter').value==='all'||d.epistemic_state===$('knowledgeFilter').value)}
+    function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+    function inspect(kind,id){app.selected={kind,id};const f=app.trace.steps[app.frame];$('inspectTitle').textContent=`${kind==='link'?'Enlace':'Nó'} · ${id}`;$('inspectEmpty').hidden=true;let html='';
+      if(kind==='node'){const d=f.nodes.find(x=>x.id===id);if(!d){$('inspect').innerHTML='';return}html=`<div class="kv"><span>Zona HOC</span><b>${esc(d.hoc_zone)}</b><span>Conhecimento</span><b>${esc(d.epistemic_state)}</b><span>Indisponibilidade estimada</span><b>${pct(d.estimated_unavailability_prob)}</b><span>Entropia binária</span><b>${label(d.uncertainty_entropy)} bit</b><span>Confiança</span><b>${pct(d.confidence)}</b><span>Última observação</span><b>${label(d.last_observation_step)}</b></div><h3>Justificativa</h3><p>${esc(d.justification?.summary)}</p><small>Evidências usadas</small><p>${(d.justification?.used_evidence_ids||[]).map(x=>`<code>${esc(x)}</code>`).join('<br>')||'—'}</p><small>Hipóteses associadas</small>${(d.justification?.top_hypotheses||[]).slice(0,3).map(h=>`<div class="hyp">${esc(h.hypothesis)}<b>${pct(h.posterior)}</b></div>`).join('')}`;
+        if($('auditToggle').checked&&d.ground_truth)html+=`<div class="truth"><b>ground_truth</b><br>serviço disponível: ${label(d.ground_truth.service_available)}<br>alcançável ao núcleo: ${label(d.ground_truth.reachable_to_core)}</div>`;
+      }else{const topo=app.trace.topology.links.find(x=>x.id===id),d=f.links.find(x=>x.id===id);html=`<div class="kv"><span>Extremos</span><b>${esc(topo?.source)} ↔ ${esc(topo?.target)}</b><span>Estado inferido</span><b>${esc(d?.state||'unknown')}</b><span>Custo de rota</span><b>${label(topo?.cost)}</b></div>${$('auditToggle').checked?`<div class="truth">ground_truth do enlace: ${esc(d?.ground_truth_state)}</div>`:''}<h3>Eventos deste passo</h3>${f.probes_and_observations.filter(p=>p.route_link_ids.includes(id)).map(p=>`<div class="hyp">${esc(p.probe_id)} · ${esc(p.status)}<br><small>sondagem ${p.probe_step}, observação ${label(p.observed_step)}, coleta ${label(p.received_step)}</small></div>`).join('')||'<div class="empty">Nenhum evento associado neste passo.</div>'}`}
+      $('inspect').innerHTML=html;
+    }
+    function draw2d(){const c=$('view2d'),r=c.getBoundingClientRect();if(!r.width||!r.height||!app.trace)return;const scale=devicePixelRatio||1;c.width=r.width*scale;c.height=r.height*scale;const x=c.getContext('2d');x.scale(scale,scale);x.clearRect(0,0,r.width,r.height);const pts=app.positions,ids=app.trace.topology.nodes;const values=[...pts.values()];const max=Math.max(1,...values.map(p=>Math.max(Math.abs(p.x),Math.abs(p.z))));const k=Math.min(r.width,r.height)*.39/max;const cx=r.width/2,cy=r.height/2;const xy=id=>{const p=pts.get(id);return[cx+p.x*k,cy+p.z*k]};const f=app.trace.steps[app.frame];const lm=new Map(f.links.map(l=>[l.id,l.state]));
+      const routeColors=new Map();for(const event of f.probes_and_observations)for(const id of event.route_link_ids)routeColors.set(id,event.responded===false?'#fc6e77':event.status==='delayed'?'#f2bb5c':event.status==='delivered'?'#63d7ed':'#718096');for(const l of app.trace.topology.links){const [ax,ay]=xy(l.source),[bx,by]=xy(l.target);const row=f.links.find(z=>z.id===l.id),state=$('auditToggle').checked?row?.ground_truth_state:row?.state;x.strokeStyle=routeColors.get(l.id)||(state==='down'?'#fc6e77':state==='up'?'#70d6a3':'#52677f');x.globalAlpha=.82;x.beginPath();x.moveTo(ax,ay);x.lineTo(bx,by);x.stroke()}x.globalAlpha=1;
+      const nm=new Map(f.nodes.map(n=>[n.id,n]));for(const n of ids){const d=nm.get(n.id);if(!filterNode(d))continue;const [a,b]=xy(n.id);x.fillStyle='#'+(zoneColors[d?.hoc_zone]||0x63d7ed).toString(16).padStart(6,'0');x.strokeStyle=d?.epistemic_state==='unknown'?'#d1dae5':'#101927';x.lineWidth=2;if(d?.epistemic_state==='inferred'){x.beginPath();x.moveTo(a,b-9);x.lineTo(a+8,b);x.lineTo(a,b+9);x.lineTo(a-8,b);x.closePath();x.fill();x.stroke()}else{x.beginPath();x.arc(a,b,n.role==='core'?10:7,0,Math.PI*2);if(d?.epistemic_state!=='unknown')x.fill();x.setLineDash(d?.epistemic_state==='unknown'?[3,3]:[]);x.stroke();x.setLineDash([])}x.fillStyle='#e8eef7';x.font='11px system-ui';x.fillText(n.id.replace('node-',''),a+9,b-8)} }
+    function setFrame(n){app.frame=(n+app.trace.steps.length)%app.trace.steps.length;renderFrame()}
+    $('back').onclick=()=>setFrame(app.frame-1);$('forward').onclick=()=>setFrame(app.frame+1);$('stepSlider').oninput=e=>setFrame(Number(e.target.value));$('speed').onchange=()=>{if(app.playing){clearInterval(app.timer);app.timer=setInterval(()=>setFrame(app.frame+1),Number($('speed').value))}};
+    $('play').onclick=()=>{app.playing=!app.playing;$('play').textContent=app.playing?'❚❚ Pausar':'▶ Reproduzir';clearInterval(app.timer);if(app.playing)app.timer=setInterval(()=>setFrame(app.frame+1),Number($('speed').value))};
+    $('zoneFilter').onchange=renderFrame;$('knowledgeFilter').onchange=renderFrame;$('auditToggle').onchange=renderFrame;
+    $('layoutToggle').onclick=()=>{app.is2d=!app.is2d;$('view3d').style.display=app.is2d?'none':'block';$('view2d').style.display=app.is2d?'block':'none';$('layoutToggle').textContent=app.is2d?'Vista 3D':'Vista 2D';setSize()};
+    renderer.domElement.addEventListener('pointerdown',e=>{const r=renderer.domElement.getBoundingClientRect();pointer.x=(e.clientX-r.left)/r.width*2-1;pointer.y=-(e.clientY-r.top)/r.height*2+1;raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObjects(graph.children,false);if(hits.length){const d=hits[0].object.userData;if(d.kind==='node'||d.kind==='link')inspect(d.kind,d.id)}});
+    function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}animate();
+    async function load(){const url=new URLSearchParams(location.search).get('trace');if(!url)throw new Error('A URL precisa informar ?trace=/traces/arquivo.json');const response=await fetch(url,{cache:'no-store'});if(!response.ok)throw new Error(`Não foi possível carregar o rastro (${response.status})`);app.trace=await response.json();if(!app.trace.topology||!Array.isArray(app.trace.steps)||!app.trace.steps.length)throw new Error('Formato de rastro visual inválido ou sem passos');$('experimentTitle').textContent=`${app.trace.experiment.scenario} · ${app.trace.experiment.strategy} · seed ${app.trace.experiment.seed}`;$('stepSlider').max=app.trace.steps.length-1;rebuild()}
+    load().catch(e=>{$('frameLabel').textContent='Falha ao carregar rastro';$('metrics').innerHTML=`<span class="warning">${esc(e.message)}</span>`;$('experimentTitle').textContent='Rastro indisponível'});
+  </script>
+</body>
+</html>

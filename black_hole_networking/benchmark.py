@@ -7,6 +7,7 @@ from typing import Any
 
 from .experiment import run_experiment
 from .models import SimulationConfig
+from .provenance import build_provenance
 
 
 def _mean_interval(
@@ -113,8 +114,8 @@ def run_benchmark(config: SimulationConfig, seed_count: int = 20) -> dict[str, A
                 "interpretation": "Diferença pareada por semente; positiva não significa melhoria para toda métrica.",
             }
 
-    return {
-        "schema_version": "1.0",
+    result = {
+        "schema_version": "1.1",
         "benchmark_config": {
             **config.to_dict(),
             "strategy": "periodic_vs_adaptive",
@@ -130,3 +131,5 @@ def run_benchmark(config: SimulationConfig, seed_count: int = 20) -> dict[str, A
             "pode ser imprecisa. Este benchmark sintético não prova desempenho em redes reais."
         ),
     }
+    result["provenance"] = build_provenance(result["benchmark_config"], result)
+    return result

@@ -31,16 +31,30 @@ def diagnose_step(
     hypotheses.extend(("link", link.link_id, f"Falha no enlace {link.link_id}") for link in topology.links)
     hypotheses.extend(("agent", agent.agent_id, f"Agente ou enlace de retorno de {agent.agent_id}") for agent in topology.agents)
 
+    # Include observations delivered now, even when the probe was made earlier.
+    # Their original step remains part of the key so they cannot be mistaken for
+    # the result of a new probe to the same node by the same agent.
     current_observations = [
         item for item in observations
-        if item.observed_step == step and item.received_step <= step
+        if item.received_step == step
+        and item.observed_step <= step
+        and step - item.observed_step <= config.freshness_window_steps
     ]
     current_heartbeats = [item for item in heartbeats if item.observed_step == step]
-    observation_by_pair = {(item.agent_id, item.node_id): item for item in current_observations}
+    observation_by_action = {
+        (item.agent_id, item.node_id, item.observed_step): item
+        for item in current_observations
+    }
     heartbeat_by_agent = {item.agent_id: item for item in current_heartbeats}
     actions_by_agent: dict[str, list[dict[str, object]]] = defaultdict(list)
+    arriving_action_keys = set(observation_by_action)
     for action in actions:
-        if action["selected_step"] == step:
+        action_key = (
+            str(action["agent_id"]),
+            str(action["node_id"]),
+            int(action["selected_step"]),
+        )
+        if action["selected_step"] == step or action_key in arriving_action_keys:
             actions_by_agent[str(action["agent_id"])].append(action)
 
     p_response_healthy = max(1e-6, 1.0 - config.packet_loss)
@@ -62,9 +76,14 @@ def diagnose_step(
         for action in actions_by_agent.values():
             for planned in action:
                 pair = (str(planned["agent_id"]), str(planned["node_id"]))
-                result = observation_by_pair.get(pair)
+                action_step = int(planned["selected_step"])
+                result = observation_by_action.get((*pair, action_step))
                 result_received = result is not None
                 agent_id, node_id = pair
+                evidence_weight = max(
+                    0.0,
+                    1.0 - (step - action_step) / (config.freshness_window_steps + 1),
+                )
 
                 downlink_affected = (
                     (kind == "agent" and agent_id == target)
@@ -74,7 +93,7 @@ def diagnose_step(
                     )
                 )
                 result_probability = 0.01 if downlink_affected else p_message_received
-                score += _log_bernoulli(result_received, result_probability)
+                score += evidence_weight * _log_bernoulli(result_received, result_probability)
 
                 if result is not None:
                     target_failure = (
@@ -88,7 +107,7 @@ def diagnose_step(
                     if kind == "agent" and agent_id == target:
                         target_failure = True
                     response_probability = p_response_fault if target_failure else p_response_healthy
-                    score += _log_bernoulli(result.responded, response_probability)
+                    score += evidence_weight * _log_bernoulli(result.responded, response_probability)
 
         for agent in topology.agents:
             heartbeat = heartbeat_by_agent.get(agent.agent_id)
